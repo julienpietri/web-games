@@ -35,7 +35,7 @@ const SPEED=210, ACC=2400, GRAV=2000, JUMP=720, N=10;
 const LEAD=.28;      // seconds between you and the first follower
 const GAP=.125;      // seconds between followers when fully stretched
 const TIGHT=.55;     // how close the queue gets when you stand still
-const SHOVE=60;      // how hard each one pushes you when you stop on ice
+const SHOVE=95,SHOVES=5; // how hard they bump you when you stop on ice, and how many of them do it
 const FLICK=24;      // how many pixels of upward thumb movement count as a jump
 
 // ---------- levels ----------
@@ -50,11 +50,11 @@ const LEVELS=[
   crushers:[[430,0],[1270,1.2],[2630,0],[2950,1.7]],spikes:[[960,0],[2100,.6],[3730,0]],bridges:[[3260,240]],tiles:[[1590,4]],
   hints:[[190,'One of them is a sleeper'],[190,'Stop too long and he dozes off.',26],[950,'Spikes'],[1720,'It falls after you'],[2840,'Two in a row']]},
  // hill: [x, height], and a hole is a dip to -900. ice: [from,to]
- {name:'Ski resort',mood:'Mean',goal:4640,photo:4,zoom:1.08,
+ {name:'Ski resort',mood:'Mean',goal:4640,photo:4,calmer:1.1,zoom:1.15,eye:.4,
   hill:[[-600,0],[1080,0],[1330,100],[1560,100],[1810,0],[2090,0],[2090,-900],[2205,-900],[2205,0],[3450,0],[3700,100],[3920,100],[4170,0],[6000,0]],
-  ice:[[420,1010],[1830,2090],[2700,3370],[4190,4480]],
-  ground:[],boxes:[],ledges:[],crushers:[[900,0],[2990,0],[3250,2.1]],spikes:[[2480,.8],[4270,0]],bridges:[],tiles:[],
-  hints:[[190,'Ice ahead'],[620,'Stop on ice and they push you'],[1450,'Then jump at the bottom'],[2830,'No stopping in between'],[3810,'Here we go again']]},
+  ice:[[330,1070],[1830,2090],[2700,3370],[4190,4480]],
+  ground:[],boxes:[],ledges:[],crushers:[[970,0],[3010,0],[3270,3.6]],spikes:[[2480,.8],[4270,0]],bridges:[],tiles:[],
+  hints:[[190,'Ice ahead'],[560,'Let go early. You slide,'],[560,'and then they push you',26],[1450,'Then jump at the bottom'],[2830,'No stopping in between'],[3810,'Here we go again']]},
  // hill: [x, height]. The same x twice is a cliff. vents: [x,offset]  jets: [height,length,offset], out of the cliff wall
  {name:'Volcano',mood:'Very mean',goal:4850,zoom:1.18,low:230,cliff:3700,
   hill:[[-600,0],[500,0],[800,110],[1100,110],[1300,0],[1800,0],[2200,150],[2560,150],[2760,240],[2960,240],[3260,370],[3700,370],[3700,-230],[6000,-230]],
@@ -90,7 +90,7 @@ function reset(i=li){
   tiles=L.tiles.flatMap(([x,n])=>Array.from({length:n},(_,k)=>({x:x+k*65,y:GY,w:65,h:18,solid:1,t:-1})));
   dyn=[...bridges,...tiles];
   S={t:0,run:0,started:false,done:false,over:false,p:{x:60,y:GY-PH,vx:0,vy:0,on:true,gid:0},coy:0,buf:0,inv:0,
-     hist:[],f:[],s:1,balls:[],bt:.5,bits:[],cam:-300,cy:0,tail:0,msg:null};
+     hist:[],f:[],s:1,balls:[],bt:.5,bits:[],cam:-300,cy:0,tail:0,shoved:0,wait:.25,hitT:0,bonk:null,msg:null};
   for(let k=0;k<HZ*3;k++)S.hist.push({x:60-(HZ*3-k)*1.4,y:GY-PH,on:1,gid:0});
   for(let k=0;k<N;k++)S.f.push({p:S.hist.length-1-(LEAD+GAP*k)*HZ,ox:((k*7)%11-5)*1.5,x:-999,y:GY-PH,k,gig:0,photo:k===L.photo,sleeper:k===L.sleeper,nap:0,idle:0,awake:0,pt:3,stop:0});
   keys={};$('end').classList.remove('on');
@@ -99,7 +99,7 @@ const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 
 // ---------- sound: beeps and made-up creature voices ----------
 function tone(f,f2,d,type='square',v=.05,at=0,band=0){
-  if(muted||!ac)return;
+  if(muted||!ac||!(f>0&&f2>0))return;
   const o=ac.createOscillator(),a=ac.createGain(),n=ac.currentTime+at;
   o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f2,n+d);
   a.gain.setValueAtTime(.0001,n);a.gain.linearRampToValueAtTime(v,n+.015);a.gain.exponentialRampToValueAtTime(.0001,n+d);
@@ -114,7 +114,7 @@ function eek(){if(quiet('e',900))return;const b=600+Math.random()*200;tone(b,b*1
 
 function world(){
   for(const c of crushers){
-    const was=c.p,p=c.p=(S.t+c.off)%3.4;
+    const more=L.calmer||0,was=c.p;c.raw=(S.t+c.off)%(3.4+more);const p=c.p=Math.max(0,c.raw-more);
     const low=p<2.3?0:p<2.42?(p-2.3)/.12:p<2.85?1:1-(p-2.85)/.55;
     c.b=c.y-172+172*low;
     if(was<2.42&&p>=2.42&&Math.abs(c.x-S.p.x)<420)tone(95,45,.16,'triangle',.22);
@@ -154,12 +154,12 @@ function burst(x,y,how,k,you){
 }
 function player(){
   const p=S.p, run=keys.run&&!S.done;
-  if(run){S.started=true;for(const f of S.f)f.shove=0}
+  if(run){S.started=true;S.shoved=0;S.wait=.25}
   const stood=p.on,feet=p.y+PH,hill=L.hill&&p.on&&Math.abs(hillAt(p.x+PW/2).y-feet)<14?hillAt(p.x+PW/2):null;
   if(p.on){
     let w=run?SPEED:0;if(hill){w*=1-.8*hill.k;if(hill.k<-.3)w=Math.max(w,185)}   // slow up, fast down, and no brakes on the way down
     const ice=icy(p.x+PW/2);if(ice&&run)w*=1.15;
-    const a=(ice?run?520:260:ACC)*DT;p.vx+=Math.max(-a,Math.min(a,w-p.vx));p.fell=p.umb=false;
+    const a=(ice?run?300:190:ACC)*DT;p.vx+=Math.max(-a,Math.min(a,w-p.vx));p.fell=p.umb=false;
   }
   S.buf-=DT;S.coy=p.on?.09:S.coy-DT;
   // every jump is the same jump: always forward, always as far
@@ -224,6 +224,13 @@ function roomy(h){
   if(L.hill&&(hillAt(h.x+PW/2).k<-.3||h.x>L.cliff-60&&h.x<L.cliff+20))return false;
   return![...crushers,...spikes,...vents].some(c=>h.x+PW>c.x&&h.x-75<c.x+c.w);
 }
+function shove(){ // you have stopped on ice. They have not
+  const p=S.p;S.hitT=Math.max(0,(S.hitT||0)-DT);if(S.bonk&&(S.bonk.l-=DT)<=0)S.bonk=null;
+  if(!L.ice||!S.started||S.done||keys.run||!p.on||!icy(p.x+PW/2)||p.vx>14||S.shoved>=SHOVES)return;
+  const f=S.f.find(f=>!f.in&&!f.photo);if(!f||p.x-f.x>60||(S.wait-=DT)>0)return;
+  S.shoved++;S.wait=.12;p.vx=SHOVE;S.hitT=.3;f.bump=.28;f.lunge=.28;S.bonk={x:p.x-2,y:p.y+4,l:.22};
+  tone(150+S.shoved*25,70,.16,'square',.13);tone(420+Math.random()*200,300,.1,'sawtooth',.12,.05,1300);
+}
 function crowd(){
   const still=S.p.on&&Math.abs(S.p.vx)<10&&S.started;
   S.s=still?Math.max(TIGHT,S.s-1.1*DT):Math.min(1,S.s+.16*DT);
@@ -250,11 +257,8 @@ function crowd(){
     }
     f.p=Math.min(head,f.p+adv);if(!f.photo&&!f.sleeper)ahead=f;
     const h=H[Math.floor(f.p)],was=f.moving;f.moving=adv>.2;
-    if(was&&!f.moving&&h.on){
-      f.bump=.28;                                      // bumps into the one in front
-      if(!keys.run&&!f.shove&&!S.done&&S.started&&S.p.on&&icy(S.p.x+PW/2)){f.shove=1;S.p.vx=Math.min(150,S.p.vx+SHOVE);tone(190,120,.09,'square',.05)}   // and on ice, so do you
-    }
-    f.bump=Math.max(0,(f.bump||0)-DT);
+    if(was&&!f.moving&&h.on)f.bump=.28;               // bumps into the one in front
+    f.bump=Math.max(0,(f.bump||0)-DT);f.lunge=Math.max(0,(f.lunge||0)-DT);
     f.x=h.x;f.y=h.y;f.on=h.on;f.umb=h.umb;f.gid=h.gid;f.gig-=DT;
     if(f.x>L.goal-20){f.in=true;tone(500+i*30,700+i*30,.08,'sine',.06);return true}
     const d=f.gid&&!dyn[f.gid-1].solid?'drop':deadly(f.x,f.y);
@@ -290,7 +294,7 @@ function step(){
     player();
     if(!S.over){
       {const h=S.hist[S.hist.length-1];if(!S.p.on||!h.on||Math.abs(h.x-S.p.x)>=1.7||Math.abs(h.y-S.p.y)>8||h.gid!==S.p.gid)S.hist.push({x:S.p.x,y:S.p.y,on:S.p.on,gid:S.p.gid,umb:S.p.umb})}
-      crowd();
+      shove();crowd();
       if(S.done&&!S.fin&&S.f.every(f=>f.in)){S.tail+=DT;if(S.tail>.6)finish()}
     }
   }
@@ -405,7 +409,7 @@ function size(){
 function text(t,x,y,px){g.font=`700 ${px}px "Trebuchet MS",Verdana,sans-serif`;g.fillText(t,x,y)}
 function draw(){
   g.save();g.fillStyle='#fff';g.fillRect(0,0,W,H);g.scale(sc,sc);
-  const want=S.p.x-VW*(L.hill?.5:.6);S.cam+=(want-S.cam)*(Math.abs(want-S.cam)>1500?1:.12);
+  const want=S.p.x-VW*(L.eye||(L.hill?.5:.6));S.cam+=(want-S.cam)*(Math.abs(want-S.cam)>1500?1:.12);
   const c=S.cam,VH=H/sc;
   if(L.hill){ // the camera climbs with you, and looks down before a cliff
     const y=S.p.y+PH-GY+(S.p.on?(S.p.x>L.cliff-190&&S.p.x<L.cliff?150:0):S.p.fell?70:0);S.cy+=(y-S.cy)*(Math.abs(y-S.cy)>900?1:.09)}
@@ -424,13 +428,19 @@ function draw(){
     g.fillStyle=INK;g.beginPath();g.roundRect(j.x-6,j.y-5,22,38,5);g.fill();
     const h=j.up?j.w*j.up:j.p>2.3?34:0;if(h){g.save();g.translate(j.x+12,j.y+14);g.rotate(Math.PI/2);flame(0,0,34,h,j.y);g.restore()}
   }
+  const skid=(x,y,v)=>{               // snow flying behind anyone who slides
+    if(calm)return;g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=1.8;for(let i=0;i<4;i++){const u=(S.t*4+i/4+x*.01)%1;g.globalAlpha=1-u;g.beginPath();g.arc(x-4-u*34*v,y+PH-3-Math.sin(u*3.1)*(9+i*3),2+u*3.4,0,7);g.fill();g.stroke()}g.globalAlpha=1};
+  const onIce=(x,on)=>on&&icy(x+PW/2),sliding=!keys.run&&!S.done&&S.p.vx>20&&onIce(S.p.x,S.p.on),spin=keys.run&&S.p.vx<190&&onIce(S.p.x,S.p.on);
   const tilt=(x,on)=>L.hill&&on?-Math.atan(hillAt(x+PW/2).k)*.8:0;
   const into=(x,y,o)=>{              // smaller and fainter as they walk in
     const e=Math.max(0,Math.min(1,(x-L.goal+50)/44));if(!e)return guy(x,y,o);
     const q=1-.4*e,X=x+PW/2,Y=y+PH;g.save();g.globalAlpha=1-e*e*.9;g.translate(X,Y);g.scale(q,q);g.translate(-X,-Y);guy(x,y,o);g.restore()};
   // first in line first, so every face stays visible
-  for(const f of[...S.f].sort((a,b)=>(a.nap>0)-(b.nap>0))){if(!f.in)into(f.x+f.ox*.4,f.y,{tilt:tilt(f.x,f.on),umb:f.umb,burn:f.burn>0,bump:f.bump,sleeper:f.sleeper,nap:f.nap>0,on:f.on&&f.moving,air:!f.on,ph:f.p*.16+f.k,k:f.k,scared:f.scared,gig:f.gig>0,photo:f.photo,flash:f.stop>.85})}
-  if(!S.over&&!S.done&&(S.inv<=0||Math.floor(S.t*14)%2))into(S.p.x,S.p.y,{tilt:tilt(S.p.x,S.p.on),umb:S.p.umb,on:S.p.on&&S.p.vx>10,air:!S.p.on,you:1,ph:S.p.on&&S.p.vx>10?S.t*19:0});
+  for(const f of[...S.f].sort((a,b)=>(a.nap>0)-(b.nap>0))){if(!f.in)into(f.x+f.ox*.4,f.y,{tilt:tilt(f.x,f.on)+(sliding&&f.moving&&onIce(f.x,f.on)?-.26:0)+(f.lunge>0?Math.sin(f.lunge/.28*Math.PI)*.4:0),umb:f.umb,burn:f.burn>0,bump:f.bump,sleeper:f.sleeper,nap:f.nap>0,on:f.on&&f.moving&&!(sliding&&onIce(f.x,f.on)),air:!f.on,ph:f.p*.16+f.k,k:f.k,scared:f.scared,gig:f.gig>0,photo:f.photo,flash:f.stop>.85})}
+  if(!S.over&&!S.done&&(S.inv<=0||Math.floor(S.t*14)%2))into(S.p.x,S.p.y,{tilt:tilt(S.p.x,S.p.on)+(S.hitT>0?Math.sin(S.hitT/.3*Math.PI)*.42:sliding?-.3:spin?.16:0),umb:S.p.umb,on:S.p.on&&(S.p.vx>10||spin)&&!sliding,air:!S.p.on,you:1,ph:S.p.on&&(S.p.vx>10||spin)?S.t*(spin?38:19):0});
+  if((sliding||spin)&&!S.over)skid(S.p.x,S.p.y,sliding?1:1.5);
+  if(sliding)for(const f of S.f)if(f.moving&&!f.in&&onIce(f.x,f.on)&&f.k%2)skid(f.x,f.y,.8);
+  if(S.bonk){const b=S.bonk,q=1-b.l/.22;g.strokeStyle=INK;g.lineWidth=4;g.lineCap='round';g.beginPath();for(const a of[-2.5,-2,-1.57,-1.1,-.6]){g.moveTo(b.x+Math.cos(a)*(14+q*10),b.y-8+Math.sin(a)*(14+q*10));g.lineTo(b.x+Math.cos(a)*(28+q*18),b.y-8+Math.sin(a)*(28+q*18))}g.stroke()}
   if(L.hill){
     const P=L.hill,top=S.cy-oy;g.save();g.beginPath();g.moveTo(-4000,GY+2500);g.lineTo(-4000,GY-P[0][1]);for(const[x,h]of P)g.lineTo(x,GY-h);g.lineTo(9000,GY-P[P.length-1][1]);g.lineTo(9000,GY+2500);g.closePath();g.fillStyle=INK;g.fill();
     if(specks.naturalWidth){g.clip();const w=2172*.6,h=360;for(let y=Math.floor(top/h)*h;y<top+VH;y+=h)for(let x=Math.floor((c-20)/w)*w;x<c+VW;x+=w)g.drawImage(specks,0,0,2172,600,x+(y/h%2)*0,y,w,h)}
