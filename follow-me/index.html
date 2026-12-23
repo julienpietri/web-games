@@ -294,9 +294,12 @@ function smasher(k,sh){
     g.drawImage(smash,li*SW,a,SW,b-a,0,0,SW*z,n+.4);g.restore();y-=n;
   }
 }
-function angry(x,y,w){ // two white eyes for anything that wants to kill you
-  g.fillStyle='#fff';for(const q of[-1,1]){g.beginPath();g.moveTo(x+q*w*.1,y-1);g.lineTo(x+q*w*.38,y-w*.15);g.quadraticCurveTo(x+q*w*.4,y+w*.15,x+q*w*.23,y+w*.15);g.quadraticCurveTo(x+q*w*.1,y+w*.13,x+q*w*.1,y-1);g.fill()}
-  g.fillStyle='#000';for(const q of[-1,1]){g.beginPath();g.arc(x+q*w*.23,y+w*.04,w*.05,0,7);g.fill()}
+// spikes, ball and girder share one sheet
+const props=pic('props.png');
+function girder(x,y,w,h){          // the riveted ends keep their shape, the middle is cut to length
+  if(!props.complete||!props.naturalWidth){g.fillStyle=INK;g.fillRect(x,y,w,h);return}
+  const z=h/48,e=28*z,m=w-2*e,mw=Math.min(784,m/z);
+  g.drawImage(props,28,0,mw,48,x+e-.3,y,m+.6,h);g.drawImage(props,0,0,28,48,x,y,e,h);g.drawImage(props,812,0,28,48,x+w-e,y,e,h);
 }
 let W,H,sc,VW,oy;
 function size(){
@@ -310,27 +313,34 @@ function draw(){
   const c=S.cam,VH=H/sc;
   paper(c,VH);
   g.translate(-c,oy);
+  if(!props.complete||!props.naturalWidth){g.restore();return}
   g.textAlign='center';g.fillStyle=INK;
   for(let[x,t,dy=0]of L.hints){t=mouse&&KEYHINT[t]||t;g.font='700 21px "Trebuchet MS",Verdana,sans-serif';g.strokeStyle='#fff';g.lineWidth=7;g.lineJoin='round';g.strokeText(t,x,GY-225+dy);g.fillStyle=INK;text(t,x,GY-225+dy,21)}
   g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=5;g.beginPath();g.roundRect(L.goal,GY-90,70,90,[35,35,0,0]);g.fill();g.stroke();g.fillStyle=INK;text('Hotel',L.goal+35,GY-104,21);
-  for(const s of spikes){g.fillStyle=INK;const h=5+21*s.up+(s.p>1.8&&s.p<2.3?4:0);g.beginPath();for(let i=0;i<5;i++){g.moveTo(s.x+i*16,GY+1);g.lineTo(s.x+i*16+8,GY-h);g.lineTo(s.x+i*16+16,GY+1)}g.fill()}
+  for(const s of spikes){const h=5+27*s.up+(s.p>1.8&&s.p<2.3?4:0);g.drawImage(props,0,50,400,162,s.x,GY-h,s.w,s.w*.405)}   // the ground hides the rest
   // first in line first, so every face stays visible
   for(let i=0;i<S.f.length;i++){const f=S.f[i];if(!f.in)guy(f.x+f.ox*.4,f.y,{bump:f.bump,on:f.on&&f.moving,air:!f.on,ph:f.p*.16+f.k,k:f.k,scared:f.scared,gig:f.gig>0,photo:f.photo,flash:f.stop>.85})}
   if(!S.over&&!S.done&&(S.inv<=0||Math.floor(S.t*14)%2))guy(S.p.x,S.p.y,{on:S.p.on&&S.p.vx>10,air:!S.p.on,you:1,ph:S.p.on&&S.p.vx>10?S.t*19:0});
   g.fillStyle=INK;ground.forEach((r,i)=>{const a=i?r.x:-4000,b=i<ground.length-1?r.x+r.w:r.x+4000;g.fillRect(a,r.y,b-a,VH)});
-  for(const r of[...boxes.filter(b=>!b.wall),...ledges])g.fillRect(r.x,r.y,r.w,r.h+(r.oneway?0:2));
+  for(const r of boxes)if(!r.wall)g.fillRect(r.x,r.y,r.w,r.h+2);
+  for(const r of ledges)girder(r.x,r.y,r.w,r.h);
   for(const k of crushers){
     const sh=!calm&&k.p>1.8&&k.p<2.3?Math.sin(S.t*90)*3:0;
     smasher(k,sh);
   }
   g.strokeStyle=INK;g.lineWidth=3;
   for(const b of bridges){
-    if(b.solid){g.globalAlpha=b.p>2.6&&Math.floor(S.t*10)%2?.35:1;g.fillStyle='#fff';g.fillRect(b.x,b.y,b.w,b.h);g.strokeRect(b.x+1,b.y+1,b.w-2,b.h);g.globalAlpha=1}
+    if(b.solid){g.globalAlpha=b.p>2.6&&Math.floor(S.t*10)%2?.35:1;girder(b.x,b.y,b.w,b.h);g.globalAlpha=1}
     else{g.setLineDash([8,8]);g.strokeRect(b.x,b.y,b.w,b.h);g.setLineDash([])}
   }
-  for(const t of tiles)if(t.solid){const sh=t.t>=0&&!calm?Math.sin(S.t*80+t.x)*2:0;g.fillStyle='#fff';g.fillRect(t.x+2,t.y+sh,t.w-4,t.h);g.strokeRect(t.x+2,t.y+sh,t.w-4,t.h);g.beginPath();g.moveTo(t.x+20,t.y+sh);g.lineTo(t.x+27,t.y+8+sh);g.lineTo(t.x+22,t.y+18+sh);if(t.t>=0){g.moveTo(t.x+46,t.y+sh);g.lineTo(t.x+38,t.y+7+sh);g.lineTo(t.x+45,t.y+18+sh);g.moveTo(t.x+27,t.y+8+sh);g.lineTo(t.x+38,t.y+7+sh)}g.stroke()}
+  for(const t of tiles){
+    const gone=t.solid?0:t.t-2,sh=t.solid&&t.t>=0&&!calm?Math.sin(S.t*80+t.x)*2:0,y=t.y+sh+gone*gone*900;
+    if(gone>1.2)continue;
+    girder(t.x+1,y,t.w-2,t.h);
+    if(t.t>=0){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(t.x+24,y+1);g.lineTo(t.x+31,y+8);g.lineTo(t.x+26,y+17);g.moveTo(t.x+31,y+8);g.lineTo(t.x+43,y+6);g.lineTo(t.x+47,y+17);g.stroke();g.strokeStyle=INK;g.lineWidth=3}
+  }
   if(L.balls){g.fillStyle=INK;g.fillRect(L.balls.x-28,-1400,56,1400+GY-330);
-    for(const b of S.balls){g.fillStyle=INK;g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill();g.stroke();g.save();g.translate(b.x,b.y);g.rotate(b.x/20);angry(0,-2,34);g.restore()}}
+    for(const b of S.balls){g.save();g.translate(b.x,b.y);g.rotate(b.x/b.r);g.drawImage(props,410,50,160,160,-b.r,-b.r,b.r*2,b.r*2);g.restore()}}
   for(const b of S.bits)if(b.rock){g.fillStyle=INK;g.fillRect(b.x,b.y,9,9)}else guy(b.x,b.y,{you:b.you,k:b.k,rot:b.r,sq:b.sq,wave:b.wave});
   if(S.msg){g.fillStyle=INK;text('You are the next one now',S.msg.x,S.msg.y-108-(1.3-S.msg.l)*20,20)}
   g.restore();
