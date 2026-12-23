@@ -24,6 +24,7 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 .ov{overflow:auto;touch-action:pan-y}
 #photo{display:none;width:100%;margin:0 0 14px;border:3px solid #000;-webkit-touch-callout:default;-webkit-user-select:auto}
 #photo.on{display:block}
+#photo.on~h1{font-size:34px}#photo.on~p{margin-bottom:12px}#end .card{padding:16px 18px}
 .keys{display:none}@media(hover:hover) and (pointer:fine){.keys{display:block}.thumb{display:none}}
 </style></head><body>
 <canvas id="c" aria-label="Follow Me game"></canvas>
@@ -421,7 +422,8 @@ function guy(x,y,o){
     for(const q of[-13,6,25]){g.beginPath();g.moveTo(6+w,-97);g.quadraticCurveTo(6+w+(q-6)*.9,-86,q+w,-63);g.stroke()}}
   if(burn)for(let i=0;i<3;i++)flame(-14+i*14,-26-(i===1?12:0),17,30,i+k);
   if(nap){g.fillStyle='#000';g.strokeStyle='#fff';g.lineWidth=4;g.textAlign='center';for(let i=0;i<3;i++){const u=(S.t*.45+i/3)%1;g.globalAlpha=Math.min(1,(1-u)*3);g.font=`700 ${12+u*13}px "Trebuchet MS",Verdana,sans-serif`;const X=16+u*20+Math.sin(u*7)*4,Y=-52-u*48;g.strokeText('z',X,Y);g.fillText('z',X,Y)}g.globalAlpha=1}
-  if(you){const f=Math.sin(S.t*8)*2.5;g.fillStyle=g.strokeStyle='#000';g.lineWidth=3.6;g.lineJoin=g.lineCap='round';g.beginPath();g.moveTo(26,-56);g.lineTo(26,-90);g.stroke();g.beginPath();g.moveTo(26,-90);g.lineTo(62,-77+f);g.lineTo(26,-63);g.closePath();g.fill();g.stroke()}
+  if(you){const f=Math.sin(S.t*8)*2.5;g.strokeStyle='#fff';g.lineWidth=8;g.lineJoin=g.lineCap='round';g.beginPath();g.moveTo(26,-42);g.lineTo(26,-90);g.lineTo(62,-77+f);g.lineTo(26,-63);g.stroke();
+    g.fillStyle=g.strokeStyle='#000';g.lineWidth=3.6;g.lineJoin=g.lineCap='round';g.beginPath();g.moveTo(26,-56);g.lineTo(26,-90);g.stroke();g.beginPath();g.moveTo(26,-90);g.lineTo(62,-77+f);g.lineTo(26,-63);g.closePath();g.fill();g.stroke()}
   if(photo){g.strokeStyle='#fff';g.lineWidth=2;g.fillStyle='#000';g.beginPath();g.roundRect(8,-24,18,14,3);g.fill();g.stroke();g.beginPath();g.arc(25,-17,5.4,0,7);g.fill();g.stroke();
     if(flash){g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2.5;g.beginPath();for(let i=0;i<16;i++){const r=i%2?9:25;g.lineTo(40+Math.cos(i*.3927)*r,-19+Math.sin(i*.3927)*r)}g.closePath();g.fill();g.stroke()}}
   g.restore();
