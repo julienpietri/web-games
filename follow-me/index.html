@@ -21,12 +21,15 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 #lv span:last-child{font-size:14px}
 #top button,.alt{background:#fff;color:#000;border:2.5px solid #000}
 .card{border:4px solid #000}
+.ov{overflow:auto;touch-action:pan-y}
+#photo{display:none;width:100%;margin:0 0 14px;border:3px solid #000;-webkit-touch-callout:default;-webkit-user-select:auto}
+#photo.on{display:block}
 .keys{display:none}@media(hover:hover) and (pointer:fine){.keys{display:block}.thumb{display:none}}
 </style></head><body>
 <canvas id="c" aria-label="Follow Me game"></canvas>
 <div id="top"><button id="mute">Sound on</button><button id="again">Restart</button></div>
 <div class="ov on" id="menu"><div class="card"><h1>Follow Me</h1><p class="thumb">Hold to run. Let go to stop. Flick up to jump. They copy you, late.</p><p class="keys">Hold the right arrow to run, let go to stop, Space to jump. They copy you, late.</p><div id="lv"></div></div></div>
-<div class="ov" id="end"><div class="card"><h1 id="et"></h1><p id="ep"></p><div><button id="nx">Next level</button><button id="eb">Again</button><button id="mn" class="alt">All levels</button></div></div></div>
+<div class="ov" id="end"><div class="card"><img id="photo" alt=""><h1 id="et"></h1><p id="ep"></p><div><button id="sh">Send the photo</button><button id="nx">Next level</button><button id="eb">Again</button><button id="mn" class="alt">All levels</button></div></div></div>
 <script>
 {
 // ---------- tuning: change these to change the feel ----------
@@ -36,6 +39,7 @@ const LEAD=.28;      // seconds between you and the first follower
 const GAP=.125;      // seconds between followers when fully stretched
 const TIGHT=.55;     // how close the queue gets when you stand still
 const SHOVE=95,SHOVES=5; // how hard they bump you when you stop on ice, and how many of them do it
+const PHOTO=4,SLEEPER=6;   // who they are on The Full Trip
 const FLICK=24;      // how many pixels of upward thumb movement count as a jump
 
 // ---------- levels ----------
@@ -69,7 +73,8 @@ function hillAt(x){const P=L.hill;let i=P.length-2;while(i>0&&P[i][0]>x)i--;whil
 const icy=x=>!!L.ice&&L.ice.some(([a,b])=>x>=a&&x<=b);
 const floorY=x=>L.hill?hillAt(x).y:GY;
 
-const $=i=>document.getElementById(i), cv=$('c'), g=cv.getContext('2d');
+const $=i=>document.getElementById(i), cv=$('c');
+let g=cv.getContext('2d'), trip=null;   // trip: {at: level, who: [creatures still alive], t: seconds}
 const mouse=matchMedia('(hover:hover) and (pointer:fine)').matches,KEYHINT={'Hold to run':'Hold the right arrow','Flick up to jump':'Space to jump'};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let S,L,li=0,ground,boxes,ledges,crushers,spikes,bridges,tiles,dyn,vents,jets;
@@ -92,7 +97,8 @@ function reset(i=li){
   S={t:0,run:0,started:false,done:false,over:false,p:{x:60,y:GY-PH,vx:0,vy:0,on:true,gid:0},coy:0,buf:0,inv:0,
      hist:[],f:[],s:1,balls:[],bt:.5,bits:[],cam:-300,cy:0,tail:0,shoved:0,wait:.25,hitT:0,bonk:null,msg:null};
   for(let k=0;k<HZ*3;k++)S.hist.push({x:60-(HZ*3-k)*1.4,y:GY-PH,on:1,gid:0});
-  for(let k=0;k<N;k++)S.f.push({p:S.hist.length-1-(LEAD+GAP*k)*HZ,ox:((k*7)%11-5)*1.5,x:-999,y:GY-PH,k,gig:0,photo:k===L.photo,sleeper:k===L.sleeper,nap:0,idle:0,awake:0,pt:3,stop:0});
+  const who=trip?trip.who:Array.from({length:N},(_,k)=>k);
+  who.forEach((k,i)=>S.f.push({p:S.hist.length-1-(LEAD+GAP*i)*HZ,ox:((k*7)%11-5)*1.5,x:-999,y:GY-PH,k,gig:0,photo:k===(trip?PHOTO:L.photo),sleeper:k===(trip?SLEEPER:L.sleeper),nap:0,idle:0,awake:0,pt:3,stop:0}));
   keys={};$('end').classList.remove('on');
 }
 const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -195,7 +201,7 @@ function player(){
 }
 // you die: the next one in line becomes you
 function dieYou(how){
-  const a=S.f.find(f=>!f.in&&!f.burn)||S.f.find(f=>!f.in);
+  const plain=f=>!f.in&&!f.photo&&!f.sleeper,a=S.f.find(f=>plain(f)&&!f.burn)||S.f.find(plain)||S.f.find(f=>!f.in);
   burst(S.p.x,S.p.y,how,0,true);tone(300,70,.4,'sawtooth',.07);
   if(!a){S.over=true;return finish()}
   S.f.splice(S.f.indexOf(a),1);
@@ -248,7 +254,7 @@ function crowd(){
       else if((f.pt-=DT)<=0&&!H[Math.floor(f.p)].gid&&Math.abs(S.p.vx)>50){f.stop=1.1;f.pt=4;tone(1800,2400,.05,'square',.04);tone(1200,900,.05,'square',.04,.08)}
     }
     if(still&&!S.done&&ahead&&H[Math.floor(f.p)].on)adv=Math.max(0,Math.min(adv,ahead.p-8-f.p)); // keep your distance
-    if(f.sleeper&&S.started&&!S.done&&H[Math.floor(f.p)].on){
+    if(f.sleeper&&!L.vents&&S.started&&!S.done&&H[Math.floor(f.p)].on){   // hot ground keeps him awake
       // one second of standing still and he is gone for three. Then he runs to catch up
       f.awake-=DT;
       if(f.nap>0){f.nap-=DT;adv=0;if(f.nap<=0){f.awake=4;f.idle=0;f.bump=.28;tone(300,900,.14,'sawtooth',.1,0,1500)}else if(!quiet('z',1500))tone(150,85,.7,'sawtooth',.13,0,420)}
@@ -278,8 +284,72 @@ function crowd(){
   if(you)dieYou('burn');
 }
 const medal=n=>n===N?'Gold':n>=7?'Silver':n>=4?'Bronze':'';
+const save=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const show=(id,on)=>$(id).style.display=on?'':'none';
+function tripEnd(){
+  const n=S.f.length,had=trip.who,left=had.length-n,last=li===LEVELS.length-1,over=S.over||!n;
+  trip.who=S.f.map(f=>f.k).sort((a,b)=>a-b);trip.t+=S.run;
+  show('eb',false);show('mn',true);show('nx',!last&&!over);show('sh',false);
+  if(over){
+    $('et').textContent='End of the trip';$('ep').textContent=`Nobody made it past the ${L.name}. The hotel would like a word.`;save('followme-trip',null);
+  }else if(!last){
+    trip.at=li+1;save('followme-trip',trip);
+    const lost=k=>had.includes(k)&&!trip.who.includes(k),names=[lost(PHOTO)&&'the photographer (so no photo)',lost(SLEEPER)&&'the sleeper'].filter(Boolean);
+    $('et').textContent=n===N?'All '+N+' still here':n+' still here';
+    $('ep').textContent=(left?left+' stayed behind for good.':'Nobody lost on this one.')+(names.length?' You lost '+names.join(' and ')+'.':'')+' Next stop: '+LEVELS[li+1].name+'.';
+    $('nx').textContent='Next stop';
+  }else{
+    const b=best.trip,rec=!b||n>b.n||(n===b.n&&trip.t<b.t);if(rec){best.trip={n,t:trip.t};save('followme-best4',best)}
+    $('et').textContent=n===N?'Everybody made it!':trip.who.includes(PHOTO)?'What a holiday':'No photo';
+    $('ep').textContent=trip.t.toFixed(0)+' seconds of holiday.'+(rec?' Your best trip yet.':' Best: '+b.n+' came home.')+(trip.who.includes(PHOTO)?'':' The photographer is no longer with us.');
+    photo(trip.who);show('sh',!!shot);save('followme-trip',null);
+  }
+  $('mn').textContent=last||over?'Back to the menu':'Stop here for now';
+}
+// ---------- the holiday photo ----------
+let shot=null;
+function photo(who){
+  const c=document.createElement('canvas');c.width=800;c.height=800;const old=g;g=c.getContext('2d');shot=null;
+  const PX=34,PY=34,PW2=732,PH2=600,floor=PY+PH2-92,has=who.includes(PHOTO);
+  g.fillStyle='#fff';g.fillRect(0,0,800,800);g.save();g.beginPath();g.rect(PX,PY,PW2,PH2);g.clip();
+  if(has){
+    const im=SCENES[0].i;if(im.naturalWidth)g.drawImage(im,60,60,900,720,PX-30,PY-46,800,640);
+    if(end.naturalWidth)g.drawImage(end,0,0,346,420,400-190,floor-452,380,462);
+    g.fillStyle='#000';g.fillRect(PX,floor,PW2,200);if(specks.naturalWidth)g.drawImage(specks,0,0,900,150,PX,floor,PW2,122);
+    const put=(x,y,z,o)=>{g.save();g.translate(x,y);g.scale(z,z);guy(-11,-33,o);g.restore()};
+    // the ones who are not here
+    const gone=Array.from({length:N},(_,k)=>k).filter(k=>!who.includes(k));
+    gone.forEach((k,i)=>{const[x,y]=[[110,150],[690,330],[170,250],[640,235],[86,340],[205,130],[730,430],[150,430],[660,430]][i]||[400,120];g.globalAlpha=.42;put(x,y,1.25,{k,sleeper:k===SLEEPER,air:1});g.strokeStyle='#000';g.lineWidth=4;g.beginPath();g.ellipse(x,y-78,24,7,0,0,7);g.stroke();g.globalAlpha=1});
+    const all=who.filter(k=>k!==PHOTO),front=all.slice(0,Math.ceil(all.length/2)),back=all.slice(front.length);
+    back.forEach((k,i)=>put(400+(i-(back.length-1)/2)*128,floor-62,2.35,{k,sleeper:k===SLEEPER,nap:k===SLEEPER}));
+    front.forEach((k,i)=>{const side=i%2?1:-1,step=Math.floor(i/2)+1;put(400+side*step*128+(i%2?14:-14),floor+8,2.5,{k,sleeper:k===SLEEPER,nap:k===SLEEPER,scared:k===7})});
+    put(400,floor+18,2.6,{you:1});
+    // his thumb
+    g.save();g.translate(PX+PW2+34,PY-30);g.rotate(.86);g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=9;g.lineCap='round';
+    g.beginPath();g.moveTo(-62,-90);g.lineTo(-62,120);g.quadraticCurveTo(-60,196,0,196);g.quadraticCurveTo(60,196,62,120);g.lineTo(62,-90);g.fill();g.stroke();
+    g.lineWidth=6;g.beginPath();g.moveTo(-36,180);g.quadraticCurveTo(-40,112,0,110);g.quadraticCurveTo(40,112,36,180);g.stroke();g.beginPath();g.moveTo(-30,62);g.quadraticCurveTo(0,52,28,64);g.moveTo(-20,78);g.quadraticCurveTo(0,72,20,79);g.stroke();g.restore();
+  }else{
+    g.fillStyle='#f2f2f2';g.fillRect(PX,PY,PW2,PH2);g.strokeStyle='#bbb';g.lineWidth=5;g.setLineDash([20,16]);g.strokeRect(PX+120,PY+100,PW2-240,PH2-200);g.setLineDash([]);
+    g.save();g.translate(400,PY+PH2/2+60);g.scale(2.4,2.4);g.globalAlpha=.3;guy(-11,-33,{k:PHOTO,photo:1,air:1});g.globalAlpha=1;g.strokeStyle='#999';g.lineWidth=2.4;g.beginPath();g.ellipse(0,-72,14,4,0,0,7);g.stroke();g.restore();
+  }
+  g.restore();g.strokeStyle='#000';g.lineWidth=5;g.strokeRect(PX,PY,PW2,PH2);
+  g.fillStyle='#000';g.textAlign='center';const F='"Segoe Print","Bradley Hand","Marker Felt","Comic Sans MS",cursive';
+  g.font='700 50px '+F;g.fillText(who.length===N?'We all made it!':who.length+' of '+N+' came home',400,704);
+  g.font='400 27px '+F;g.fillText(has?'Follow Me: The Full Trip':'(the photographer did not)',400,756);
+  g=old;
+  try{$('photo').src=c.toDataURL('image/png');$('photo').alt=who.length+' of '+N+' creatures came home from the trip';$('photo').classList.add('on');c.toBlob(b=>{shot=b;show('sh',!!b)},'image/png');shot=1}catch{shot=null}
+}
+async function send(){
+  if(!shot||shot===1)return;const f=new File([shot],'follow-me-holiday.png',{type:'image/png'}),url=location.href.split('#')[0];
+  const text=`I brought ${trip?.who.length??best.trip?.n} of ${N} home from The Full Trip. Beat that.`;
+  try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],text:text+' '+url});return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('sh').textContent='Photo saved';
+}
 function finish(){
-  S.fin=true;keys={};const n=S.f.length,t=S.run,b=best[li];
+  S.fin=true;keys={};$('photo').classList.remove('on');$('sh').textContent='Send the photo';
+  if(trip){tripEnd();setTimeout(()=>{if(S.fin&&playing)$('end').classList.add('on')},S.over?700:0);return}
+  show('eb',true);show('mn',true);show('sh',false);$('nx').textContent='Next level';$('mn').textContent='All levels';
+  const n=S.f.length,t=S.run,b=best[li];
   const rec=!S.over&&n>0&&(!b||n>b.n||(n===b.n&&t<b.t));
   if(rec){best[li]={n,t};try{localStorage.setItem('followme-best4',JSON.stringify(best))}catch{}}
   $('et').textContent=n===N?'All '+N+' saved!':n?n+' of '+N+' saved':'Nobody made it';
@@ -506,7 +576,7 @@ const RUN=['ArrowRight','KeyD'],JMP=['Space','ArrowUp','KeyW','KeyZ'];
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;wake();
   if(!playing)return;
-  if(e.code==='KeyR'){reset();return}
+  if(e.code==='KeyR'){if(!trip)reset();return}
   if(S.fin)return;
   if(RUN.includes(e.code)){keys.run=1;e.preventDefault()}
   if(JMP.includes(e.code)){if(!e.repeat)jump();e.preventDefault()}
@@ -515,14 +585,26 @@ addEventListener('keyup',e=>{if(RUN.includes(e.code))keys.run=0});
 addEventListener('blur',()=>{keys={};thumb=null});
 
 function menu(){
-  playing=false;reset();
-  $('lv').innerHTML=LEVELS.map((l,i)=>`<button data-i="${i}"><span>${l.name}</span><span>${best[i]?(+best[i].n||0)+' saved'+(medal(best[i].n)?', '+medal(best[i].n).toLowerCase():''):l.mood}</span></button>`).join('');
+  playing=false;trip=null;reset(0);$('again').textContent='Restart';
+  let on=null;try{on=JSON.parse(localStorage.getItem('followme-trip'))}catch{}
+  const ok=on&&Array.isArray(on.who)&&on.who.length&&LEVELS[on.at];
+  $('lv').innerHTML=LEVELS.map((l,i)=>`<button data-i="${i}"><span>${l.name}</span><span>${best[i]?(+best[i].n||0)+' saved'+(medal(best[i].n)?', '+medal(best[i].n).toLowerCase():''):l.mood}</span></button>`).join('')+`<button class="alt" data-i="trip"><span>The Full Trip</span><span>${ok?LEVELS[on.at].name+' next, '+on.who.length+' left':best.trip?(+best.trip.n||0)+' came home':'Same '+N+', all levels'}</span></button>`;
   $('menu').classList.add('on');
 }
 const play=i=>{wake();playing=true;thumb=null;document.activeElement?.blur();$('menu').classList.remove('on');reset(i)};
-$('lv').onclick=e=>{const b=e.target.closest('button');if(b)play(+b.dataset.i)};
-$('again').onclick=()=>{if(playing)play(li)};
-$('eb').onclick=()=>play(li);$('nx').onclick=()=>play(li+1);$('mn').onclick=menu;
+function travel(){
+  let on=null;try{on=JSON.parse(localStorage.getItem('followme-trip'))}catch{}
+  const ok=on&&Array.isArray(on.who)&&on.who.length&&LEVELS[on.at];
+  trip=ok?{at:on.at,who:on.who.filter(k=>k>=0&&k<N),t:+on.t||0}:{at:0,who:Array.from({length:N},(_,k)=>k),t:0};
+  save('followme-trip',trip);$('again').textContent='Quit trip';play(trip.at);
+}
+$('lv').onclick=e=>{const b=e.target.closest('button');if(b)b.dataset.i==='trip'?travel():play(+b.dataset.i)};
+let sure=0;
+$('again').onclick=()=>{if(!playing)return;if(!trip)return play(li);
+  if(S.fin)return menu();if(Date.now()-sure<2500){save('followme-trip',null);return menu()}   // quitting takes two taps, a trip is long
+  sure=Date.now();$('again').textContent='Really?';setTimeout(()=>{if(trip&&playing)$('again').textContent='Quit trip'},2500)};
+$('sh').onclick=send;
+$('eb').onclick=()=>play(li);$('nx').onclick=()=>play(trip?trip.at:li+1);$('mn').onclick=menu;
 $('mute').onclick=e=>{wake();muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on';e.currentTarget.blur()};
 
 // ---------- loop ----------
@@ -534,6 +616,6 @@ function frame(n){
   draw();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__game={get S(){return S},get L(){return L},get h(){return{vents,jets,crushers,spikes,bridges,tiles}},step,draw,play,jump,run:v=>keys.run=v};
+window.__game={get trip(){return trip},travel,get S(){return S},get L(){return L},get h(){return{vents,jets,crushers,spikes,bridges,tiles}},step,draw,play,jump,run:v=>keys.run=v};
 }
 </script></body></html>

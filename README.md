@@ -15,6 +15,7 @@ You're on holiday with ten little creatures who copy everything you do, a moment
 - **Phone:** hold to run, let go to stop, flick up to jump.
 - **Computer:** hold the right arrow to run, Space to jump, R to restart.
 - **Four levels:** Beach, Ruins, Ski resort and Volcano (the Volcano still has placeholder drawings).
+- **The Full Trip:** all four levels in a row with the same ten creatures. Whoever you lose is gone for good, and there's a holiday photo at the end, if the photographer survives.
 - Watch out for the one in the nightcap, and the one with the camera.
 
 ## Pétanque
