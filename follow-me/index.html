@@ -35,6 +35,7 @@ const SPEED=210, ACC=2400, GRAV=2000, JUMP=720, N=10;
 const LEAD=.28;      // seconds between you and the first follower
 const GAP=.125;      // seconds between followers when fully stretched
 const TIGHT=.55;     // how close the queue gets when you stand still
+const SHOVE=60;      // how hard each one pushes you when you stop on ice
 const FLICK=24;      // how many pixels of upward thumb movement count as a jump
 
 // ---------- levels ----------
@@ -48,22 +49,24 @@ const LEVELS=[
   ground:[[-500,620],[715,1590],[1850,2290],[2385,3260],[3500,4700]],boxes:[],ledges:[],
   crushers:[[430,0],[1270,1.2],[2630,0],[2950,1.7]],spikes:[[960,0],[2100,.6],[3730,0]],bridges:[[3260,240]],tiles:[[1590,4]],
   hints:[[190,'One of them is a sleeper'],[190,'Stop too long and he dozes off.',26],[950,'Spikes'],[1720,'It falls after you'],[2840,'Two in a row']]},
- {name:'Ski resort',mood:'Mean',goal:4400,photo:4,
-  ground:[[-500,1000],[1095,2690],[2950,3760],[3855,5100]],boxes:[[1306,76,48]],ledges:[[1380,250],[1800,250]],
-  crushers:[[790,.5],[3180,0],[4080,1]],spikes:[[470,0],[3510,1.1]],bridges:[],tiles:[[2690,4]],
-  balls:{x:2370,end:1382,every:6.6,v:170},
-  hints:[[190,'This lot has a photographer'],[190,'He stops. He always stops.',26],[1480,'Get off the floor']]},
+ // hill: [x, height], and a hole is a dip to -900. ice: [from,to]
+ {name:'Ski resort',mood:'Mean',goal:4640,photo:4,zoom:1.08,
+  hill:[[-600,0],[1080,0],[1330,100],[1560,100],[1810,0],[2090,0],[2090,-900],[2205,-900],[2205,0],[3450,0],[3700,100],[3920,100],[4170,0],[6000,0]],
+  ice:[[420,1010],[1830,2090],[2700,3370],[4190,4480]],
+  ground:[],boxes:[],ledges:[],crushers:[[900,0],[2990,0],[3250,2.1]],spikes:[[2480,.8],[4270,0]],bridges:[],tiles:[],
+  hints:[[190,'Ice ahead'],[620,'Stop on ice and they push you'],[1450,'Then jump at the bottom'],[2830,'No stopping in between'],[3810,'Here we go again']]},
  // hill: [x, height]. The same x twice is a cliff. vents: [x,offset]  jets: [height,length,offset], out of the cliff wall
  {name:'Volcano',mood:'Very mean',goal:4850,zoom:1.18,low:230,cliff:3700,
   hill:[[-600,0],[500,0],[800,110],[1100,110],[1300,0],[1800,0],[2200,150],[2560,150],[2760,240],[2960,240],[3260,370],[3700,370],[3700,-230],[6000,-230]],
   ground:[],boxes:[],ledges:[[2270,250,150]],crushers:[],spikes:[],bridges:[],tiles:[],
-  vents:[[1340,0],[1650,1.6],[3440,0],[4500,1]],jets:[[190,230,0],[10,370,3]],
-  balls:{x:2810,end:1840,every:9,v:170},
+  vents:[[1340,0],[1620,1.6],[3440,0],[4500,1]],jets:[[190,230,0],[10,370,3]],
+  balls:{x:2810,end:1930,every:10,v:170},
   hints:[[190,'Fire spreads. Leave gaps!'],[950,'Downhill, nobody can stop'],[2010,'Get off the floor, again'],[3560,'Hold to open the umbrella'],[3560,'Let go to drop',26]]},
 ];
 // ---------- hills ----------
 function hillAt(x){const P=L.hill;let i=P.length-2;while(i>0&&P[i][0]>x)i--;while(i<P.length-2&&P[i+1][0]===P[i][0])i++;
   const[a,h]=P[i],[b,q]=P[i+1],k=(q-h)/(b-a);return{y:GY-(h+k*(x-a)),k}}
+const icy=x=>!!L.ice&&L.ice.some(([a,b])=>x>=a&&x<=b);
 const floorY=x=>L.hill?hillAt(x).y:GY;
 
 const $=i=>document.getElementById(i), cv=$('c'), g=cv.getContext('2d');
@@ -71,7 +74,8 @@ const mouse=matchMedia('(hover:hover) and (pointer:fine)').matches,KEYHINT={'Hol
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let S,L,li=0,ground,boxes,ledges,crushers,spikes,bridges,tiles,dyn,vents,jets;
 let keys={},muted=false,ac=null,best={},playing=false;
-try{best=JSON.parse(localStorage.getItem('followme-levels10'))||{}}catch{}
+// the ski resort was rebuilt, so its old record goes
+try{const now=localStorage.getItem('followme-best4');best=JSON.parse(now||localStorage.getItem('followme-levels10'))||{};if(!now)delete best[2]}catch{}
 
 function reset(i=li){
   li=i;L=LEVELS[i];if(W)size();
@@ -80,8 +84,8 @@ function reset(i=li){
   vents=(L.vents||[]).map(([x,off])=>({x,off,w:56,y:floorY(x+28),up:0,p:0}));
   jets=(L.jets||[]).map(([h,len,off])=>({x:L.cliff,w:len,y:GY-h,off,up:0,p:0}));
   ledges=L.ledges.map(([x,w,h=0])=>({x,y:GY-h-92,w,h:14,oneway:1}));
-  crushers=L.crushers.map(([x,off])=>({x,off,w:90,b:0,p:0}));
-  spikes=L.spikes.map(([x,off])=>({x,off,w:80,up:0,p:0}));
+  crushers=L.crushers.map(([x,off])=>({x,off,w:90,b:0,p:0,y:floorY(x+45)}));
+  spikes=L.spikes.map(([x,off])=>({x,off,w:80,up:0,p:0,y:floorY(x+40)}));
   bridges=L.bridges.map(([x,w])=>({x,y:GY,w,h:18,solid:1,p:0,br:1}));
   tiles=L.tiles.flatMap(([x,n])=>Array.from({length:n},(_,k)=>({x:x+k*65,y:GY,w:65,h:18,solid:1,t:-1})));
   dyn=[...bridges,...tiles];
@@ -112,7 +116,7 @@ function world(){
   for(const c of crushers){
     const was=c.p,p=c.p=(S.t+c.off)%3.4;
     const low=p<2.3?0:p<2.42?(p-2.3)/.12:p<2.85?1:1-(p-2.85)/.55;
-    c.b=GY-172+172*low;
+    c.b=c.y-172+172*low;
     if(was<2.42&&p>=2.42&&Math.abs(c.x-S.p.x)<420)tone(95,45,.16,'triangle',.22);
   }
   for(const s of spikes){s.p=(S.t+s.off)%3.4;s.up=s.p<2.3?0:s.p<2.4?(s.p-2.3)*10:s.p<3.25?1:1-(s.p-3.25)/.15}
@@ -135,7 +139,7 @@ function world(){
 function deadly(x,y){
   const r={x:x+4,y:y+4,w:PW-8,h:PH-5};
   for(const c of crushers)if(hit(r,{x:c.x,y:-900,w:c.w,h:c.b+900}))return'squash';
-  for(const s of spikes)if(s.up>.4&&hit(r,{x:s.x+4,y:GY-24*s.up,w:s.w-8,h:24}))return'pop';
+  for(const s of spikes)if(s.up>.4&&hit(r,{x:s.x+4,y:s.y-24*s.up,w:s.w-8,h:24}))return'pop';
   for(const b of S.balls){const nx=Math.max(r.x,Math.min(b.x,r.x+r.w)),ny=Math.max(r.y,Math.min(b.y,r.y+r.h));if((nx-b.x)**2+(ny-b.y)**2<(b.r-3)**2)return'pop'}
   for(const v of vents)if(v.up>.4&&hit(r,{x:v.x+6,y:v.y-62*v.up,w:v.w-12,h:62}))return'burn';
   for(const j of jets)if(j.up>.4&&hit(r,{x:j.x,y:j.y+3,w:j.w*j.up-14,h:22}))return'burn';
@@ -150,17 +154,18 @@ function burst(x,y,how,k,you){
 }
 function player(){
   const p=S.p, run=keys.run&&!S.done;
-  if(run)S.started=true;
+  if(run){S.started=true;for(const f of S.f)f.shove=0}
   const stood=p.on,feet=p.y+PH,hill=L.hill&&p.on&&Math.abs(hillAt(p.x+PW/2).y-feet)<14?hillAt(p.x+PW/2):null;
   if(p.on){
     let w=run?SPEED:0;if(hill){w*=1-.8*hill.k;if(hill.k<-.3)w=Math.max(w,185)}   // slow up, fast down, and no brakes on the way down
-    const a=ACC*DT;p.vx+=Math.max(-a,Math.min(a,w-p.vx));p.fell=p.umb=false;
+    const ice=icy(p.x+PW/2);if(ice&&run)w*=1.15;
+    const a=(ice?run?520:260:ACC)*DT;p.vx+=Math.max(-a,Math.min(a,w-p.vx));p.fell=p.umb=false;
   }
   S.buf-=DT;S.coy=p.on?.09:S.coy-DT;
   // every jump is the same jump: always forward, always as far
-  if(S.buf>0&&S.coy>0&&!S.done){p.vy=-JUMP;p.vx=SPEED;p.on=false;S.coy=S.buf=0;S.started=true;tone(240,520,.12,'square',.04)}
+  if(S.buf>0&&S.coy>0&&!S.done){p.vy=-JUMP;p.vx=Math.max(SPEED,p.vx);p.on=false;S.coy=S.buf=0;S.started=true;tone(240,520,.12,'square',.04)}
   p.vy=Math.min(p.vy+GRAV*DT,1100);
-  if(L.hill&&!p.on){
+  if(L.cliff&&!p.on){
     if(p.vy>740)p.fell=true;                        // further than a jump: time for the umbrella
     const was=p.umb;p.umb=!!(p.fell&&keys.run&&!S.done);
     if(p.umb){p.vy=p.vy>130?Math.max(130,p.vy-6500*DT):p.vy;if(!was)tone(500,260,.16,'triangle',.12)}
@@ -209,7 +214,7 @@ function under(x,feet){
     if('solid'in w&&!w.solid||x<w.x||x>w.x+w.w||w.y<feet-60)continue;
     if(y===null||w.y<y)y=w.y;
   }
-  if(L.hill){const h=hillAt(x).y;if(h>=feet-60&&(y===null||h<y))y=h}
+  if(L.hill){const h=hillAt(x).y;if(h>=feet-60&&h<feet+400&&(y===null||h<y))y=h}
   return y;
 }
 // room for you and the whole pile, with nothing nasty above or below
@@ -227,7 +232,7 @@ function crowd(){
     if(f.in)return true;
     let to=S.done?head:Math.max(0,Math.floor(head-(LEAD+GAP*i)*S.s*HZ));
     // no room on your side of the hole: wait in line on the other side
-    if(L.hill){while(still&&to<head&&!H[to].on)to++}   // nobody waits halfway down a cliff
+    if(L.cliff){while(still&&to<head&&!H[to].on)to++}   // nobody waits halfway down a cliff
     else if(still&&!S.done&&!H[to].on){while(to>0&&!H[to].on)to--;const n=edge[to]=(edge[to]||0)+1;to=Math.max(0,to-(n-1)*8)}
     let adv=Math.max(0,Math.min(2,to-f.p));
     if(!H[Math.floor(f.p)].on)adv=Math.max(1,adv);   // nobody stops in mid-air
@@ -245,7 +250,10 @@ function crowd(){
     }
     f.p=Math.min(head,f.p+adv);if(!f.photo&&!f.sleeper)ahead=f;
     const h=H[Math.floor(f.p)],was=f.moving;f.moving=adv>.2;
-    if(was&&!f.moving&&h.on)f.bump=.28;               // bumps into the one in front
+    if(was&&!f.moving&&h.on){
+      f.bump=.28;                                      // bumps into the one in front
+      if(!keys.run&&!f.shove&&!S.done&&S.started&&S.p.on&&icy(S.p.x+PW/2)){f.shove=1;S.p.vx=Math.min(150,S.p.vx+SHOVE);tone(190,120,.09,'square',.05)}   // and on ice, so do you
+    }
     f.bump=Math.max(0,(f.bump||0)-DT);
     f.x=h.x;f.y=h.y;f.on=h.on;f.umb=h.umb;f.gid=h.gid;f.gig-=DT;
     if(f.x>L.goal-20){f.in=true;tone(500+i*30,700+i*30,.08,'sine',.06);return true}
@@ -269,7 +277,7 @@ const medal=n=>n===N?'Gold':n>=7?'Silver':n>=4?'Bronze':'';
 function finish(){
   S.fin=true;keys={};const n=S.f.length,t=S.run,b=best[li];
   const rec=!S.over&&n>0&&(!b||n>b.n||(n===b.n&&t<b.t));
-  if(rec){best[li]={n,t};try{localStorage.setItem('followme-levels10',JSON.stringify(best))}catch{}}
+  if(rec){best[li]={n,t};try{localStorage.setItem('followme-best4',JSON.stringify(best))}catch{}}
   $('et').textContent=n===N?'All '+N+' saved!':n?n+' of '+N+' saved':'Nobody made it';
   $('ep').textContent=n?[medal(n)?medal(n)+' medal.':'Save 4 for a medal.',t.toFixed(1)+' seconds.',rec?'New best!':'Best: '+b.n+' saved.'].join(' '):'Impressive, in a way.';
   $('nx').style.display=n>=4&&li<LEVELS.length-1?'':'none';
@@ -281,7 +289,7 @@ function step(){
     if(S.started&&!S.done)S.run+=DT;
     player();
     if(!S.over){
-      {const h=S.hist[S.hist.length-1];if(!S.p.on||Math.abs(h.x-S.p.x)>.05||Math.abs(h.y-S.p.y)>.05||!h.on)S.hist.push({x:S.p.x,y:S.p.y,on:S.p.on,gid:S.p.gid,umb:S.p.umb})}
+      {const h=S.hist[S.hist.length-1];if(!S.p.on||!h.on||Math.abs(h.x-S.p.x)>=1.7||Math.abs(h.y-S.p.y)>8||h.gid!==S.p.gid)S.hist.push({x:S.p.x,y:S.p.y,on:S.p.on,gid:S.p.gid,umb:S.p.umb})}
       crowd();
       if(S.done&&!S.fin&&S.f.every(f=>f.in)){S.tail+=DT;if(S.tail>.6)finish()}
     }
@@ -350,7 +358,7 @@ const rnd=n=>{const v=Math.sin(n*127.1)*43758.5;return v-Math.floor(v)};
 const pic=f=>{const i=new Image();i.src=f;return i};
 const SCENES=[['coast.webp',628],['ruins.webp',560],['ski.webp',560]].map(([f,row])=>({i:pic(f),row}));
 function paper(c,VH){
-  const base=oy+GY,P=SCENES[li];
+  const base=oy+GY-S.cy*.25,P=SCENES[li];
   if(!P)return volcano(c,VH);
   if(P.i.complete&&P.i.naturalWidth){
     const z=.64,w=P.i.naturalWidth*z,h=P.i.naturalHeight*z,off=((c+300)*.28%w+w)%w;
@@ -376,7 +384,7 @@ function smasher(k,sh){
   const z=(k.w+2)/SW,[a,b]=POLE[li],x=k.x-1+sh,n=(b-a)*z;
   g.drawImage(smash,li*SW,a,SW,SH-a,x,k.b-(SH-a)*z,SW*z,(SH-a)*z);
   let y=k.b-(SH-a)*z;
-  for(let i=0;y>-oy-n&&i<40;i++){          // every second piece is flipped, so the joints match
+  for(let i=0;y>S.cy-oy-n&&i<40;i++){          // every second piece is flipped, so the joints match
     g.save();g.translate(x,y+.4);if(i%2)g.translate(0,-n);else g.scale(1,-1);
     g.drawImage(smash,li*SW,a,SW,b-a,0,0,SW*z,n+.4);g.restore();y-=n;
   }
@@ -407,7 +415,7 @@ function draw(){
   g.textAlign='center';g.fillStyle=INK;
   for(let[x,t,dy=0]of L.hints){t=mouse&&KEYHINT[t]||t;g.font='700 21px "Trebuchet MS",Verdana,sans-serif';g.strokeStyle='#fff';g.lineWidth=7;g.lineJoin='round';const y=floorY(x)-225+dy;g.strokeText(t,x,y);g.fillStyle=INK;text(t,x,y,21)}
   g.drawImage(end,0,0,346,420,L.goal+11-68,floorY(L.goal)-169,140,170);
-  for(const s of spikes){const h=5+27*s.up+(s.p>1.8&&s.p<2.3?4:0);g.drawImage(props,0,50,400,162,s.x,GY-h,s.w,s.w*.405)}   // the ground hides the rest
+  for(const s of spikes){const h=5+27*s.up+(s.p>1.8&&s.p<2.3?4:0);g.drawImage(props,0,50,400,162,s.x,s.y-h,s.w,s.w*.405)}   // the ground hides the rest
   for(const v of vents){
     g.fillStyle=INK;g.fillRect(v.x,v.y-5,v.w,6);
     const h=v.up?74*v.up:v.p>1.9?16:0;if(h)for(let i=0;i<3;i++)flame(v.x+11+i*17,v.y-3,22,h*(i===1?1:.78),i+v.x);
@@ -427,6 +435,10 @@ function draw(){
     const P=L.hill,top=S.cy-oy;g.save();g.beginPath();g.moveTo(-4000,GY+2500);g.lineTo(-4000,GY-P[0][1]);for(const[x,h]of P)g.lineTo(x,GY-h);g.lineTo(9000,GY-P[P.length-1][1]);g.lineTo(9000,GY+2500);g.closePath();g.fillStyle=INK;g.fill();
     if(specks.naturalWidth){g.clip();const w=2172*.6,h=360;for(let y=Math.floor(top/h)*h;y<top+VH;y+=h)for(let x=Math.floor((c-20)/w)*w;x<c+VW;x+=w)g.drawImage(specks,0,0,2172,600,x+(y/h%2)*0,y,w,h)}
     g.restore();
+  }
+  for(const[a,b]of L.ice||[]){
+    const y=floorY(a+1);g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=2.5;g.beginPath();g.roundRect(a,y,b-a,15,[0,0,7,7]);g.fill();g.stroke();
+    g.lineWidth=2;g.beginPath();for(let x=a+24,i=0;x<b-30;x+=58+i%3*17,i++){g.moveTo(x,y+11);g.lineTo(x+9,y+4);if(i%2){g.moveTo(x+8,y+11);g.lineTo(x+17,y+4)}}g.stroke();
   }
   g.fillStyle=INK;ground.forEach((r,i)=>{const a=i?r.x:-4000,b=i<ground.length-1?r.x+r.w:r.x+4000;g.fillRect(a,r.y,b-a,VH);
     if(specks.naturalWidth){const A=Math.max(a,c-20),B=Math.min(b,c+VW+20),w=2172*.6;if(B>A){g.save();g.beginPath();g.rect(A,r.y,B-A,VH);g.clip();for(let x=Math.floor(A/w)*w;x<B;x+=w)g.drawImage(specks,x,r.y,w,724*.6);g.restore()}}});
