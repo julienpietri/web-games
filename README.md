@@ -14,7 +14,7 @@ You're on holiday with ten little creatures who copy everything you do, a moment
 
 - **Phone:** hold to run, let go to stop, flick up to jump.
 - **Computer:** hold the right arrow to run, Space to jump, R to restart.
-- **Three levels:** Beach, Ruins and Ski resort.
+- **Four levels:** Beach, Ruins, Ski resort and Volcano (the Volcano still has placeholder drawings).
 - Watch out for the one in the nightcap, and the one with the camera.
 
 ## Pétanque

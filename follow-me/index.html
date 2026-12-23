@@ -53,27 +53,40 @@ const LEVELS=[
   crushers:[[790,.5],[3180,0],[4080,1]],spikes:[[470,0],[3510,1.1]],bridges:[],tiles:[[2690,4]],
   balls:{x:2370,end:1382,every:6.6,v:170},
   hints:[[190,'This lot has a photographer'],[190,'He stops. He always stops.',26],[1480,'Get off the floor']]},
+ // hill: [x, height]. The same x twice is a cliff. vents: [x,offset]  jets: [height,length,offset], out of the cliff wall
+ {name:'Volcano',mood:'Very mean',goal:4850,zoom:1.18,low:230,cliff:3700,
+  hill:[[-600,0],[500,0],[800,110],[1100,110],[1300,0],[1800,0],[2200,150],[2560,150],[2760,240],[2960,240],[3260,370],[3700,370],[3700,-230],[6000,-230]],
+  ground:[],boxes:[],ledges:[[2270,250,150]],crushers:[],spikes:[],bridges:[],tiles:[],
+  vents:[[1340,0],[1650,1.6],[3440,0],[4500,1]],jets:[[190,230,0],[10,370,3]],
+  balls:{x:2810,end:1840,every:9,v:170},
+  hints:[[190,'Fire spreads. Leave gaps!'],[950,'Downhill, nobody can stop'],[2010,'Get off the floor, again'],[3560,'Hold to open the umbrella'],[3560,'Let go to drop',26]]},
 ];
+// ---------- hills ----------
+function hillAt(x){const P=L.hill;let i=P.length-2;while(i>0&&P[i][0]>x)i--;while(i<P.length-2&&P[i+1][0]===P[i][0])i++;
+  const[a,h]=P[i],[b,q]=P[i+1],k=(q-h)/(b-a);return{y:GY-(h+k*(x-a)),k}}
+const floorY=x=>L.hill?hillAt(x).y:GY;
 
 const $=i=>document.getElementById(i), cv=$('c'), g=cv.getContext('2d');
 const mouse=matchMedia('(hover:hover) and (pointer:fine)').matches,KEYHINT={'Hold to run':'Hold the right arrow','Flick up to jump':'Space to jump'};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let S,L,li=0,ground,boxes,ledges,crushers,spikes,bridges,tiles,dyn;
+let S,L,li=0,ground,boxes,ledges,crushers,spikes,bridges,tiles,dyn,vents,jets;
 let keys={},muted=false,ac=null,best={},playing=false;
 try{best=JSON.parse(localStorage.getItem('followme-levels10'))||{}}catch{}
 
 function reset(i=li){
-  li=i;L=LEVELS[i];
+  li=i;L=LEVELS[i];if(W)size();
   ground=L.ground.map(([a,b])=>({x:a,y:GY,w:b-a,h:900}));
   boxes=[...L.boxes.map(([x,w,h])=>({x,y:GY-h,w,h})),{x:-560,y:-900,w:60,h:1400,wall:1}];
-  ledges=L.ledges.map(([x,w])=>({x,y:GY-92,w,h:14,oneway:1}));
+  vents=(L.vents||[]).map(([x,off])=>({x,off,w:56,y:floorY(x+28),up:0,p:0}));
+  jets=(L.jets||[]).map(([h,len,off])=>({x:L.cliff,w:len,y:GY-h,off,up:0,p:0}));
+  ledges=L.ledges.map(([x,w,h=0])=>({x,y:GY-h-92,w,h:14,oneway:1}));
   crushers=L.crushers.map(([x,off])=>({x,off,w:90,b:0,p:0}));
   spikes=L.spikes.map(([x,off])=>({x,off,w:80,up:0,p:0}));
   bridges=L.bridges.map(([x,w])=>({x,y:GY,w,h:18,solid:1,p:0,br:1}));
   tiles=L.tiles.flatMap(([x,n])=>Array.from({length:n},(_,k)=>({x:x+k*65,y:GY,w:65,h:18,solid:1,t:-1})));
   dyn=[...bridges,...tiles];
   S={t:0,run:0,started:false,done:false,over:false,p:{x:60,y:GY-PH,vx:0,vy:0,on:true,gid:0},coy:0,buf:0,inv:0,
-     hist:[],f:[],s:1,balls:[],bt:.5,bits:[],cam:-300,tail:0,msg:null};
+     hist:[],f:[],s:1,balls:[],bt:.5,bits:[],cam:-300,cy:0,tail:0,msg:null};
   for(let k=0;k<HZ*3;k++)S.hist.push({x:60-(HZ*3-k)*1.4,y:GY-PH,on:1,gid:0});
   for(let k=0;k<N;k++)S.f.push({p:S.hist.length-1-(LEAD+GAP*k)*HZ,ox:((k*7)%11-5)*1.5,x:-999,y:GY-PH,k,gig:0,photo:k===L.photo,sleeper:k===L.sleeper,nap:0,idle:0,awake:0,pt:3,stop:0});
   keys={};$('end').classList.remove('on');
@@ -103,11 +116,18 @@ function world(){
     if(was<2.42&&p>=2.42&&Math.abs(c.x-S.p.x)<420)tone(95,45,.16,'triangle',.22);
   }
   for(const s of spikes){s.p=(S.t+s.off)%3.4;s.up=s.p<2.3?0:s.p<2.4?(s.p-2.3)*10:s.p<3.25?1:1-(s.p-3.25)/.15}
+  for(const v of vents){const was=v.up;v.p=(S.t+v.off)%3.8;v.up=v.p<2.4?0:v.p<2.5?(v.p-2.4)*10:v.p<3.7?1:(3.8-v.p)*10;
+    if(!was&&v.up&&Math.abs(v.x-S.p.x)<420)tone(170,60,.5,'sawtooth',.12,0,480)}
+  for(const j of jets){const was=j.up;j.p=(S.t+j.off)%4.4;j.up=j.p<2.9?0:j.p<3.05?(j.p-2.9)/.15:j.p<4.3?1:(4.4-j.p)*10;
+    if(!was&&j.up&&S.p.x>L.cliff-300)tone(210,70,.6,'sawtooth',.12,0,520)}
   for(const b of bridges){b.p=S.t%4.8;b.solid=b.p<3.4}
   for(const t of tiles)if(t.t>=0){t.t+=DT;t.solid=t.t<2;if(t.t>4){t.t=-1;t.solid=1}}
   if(L.balls){
-    const B=L.balls;S.bt-=DT;if(S.bt<=0){S.bt=B.every;S.balls.push({x:B.x,y:GY-520,r:20,vy:0})}
-    for(const b of S.balls){if(b.y<GY-20){b.vy+=GRAV*DT;b.y=Math.min(GY-20,b.y+b.vy*DT)}else b.x-=B.v*DT}
+    const B=L.balls;S.bt-=DT;if(S.bt<=0){S.bt=B.every;S.balls.push({x:B.x,y:floorY(B.x)-520,r:20,vy:0,air:1})}
+    for(const b of S.balls){
+      if(b.air){b.vy+=GRAV*DT;b.y+=b.vy*DT;if(b.y>=floorY(b.x)-20){b.y=floorY(b.x)-20;b.air=0}}
+      else{b.x-=B.v*DT*(L.hill?1+Math.abs(hillAt(b.x).k):1);b.y=floorY(b.x)-20}
+    }
     S.balls=S.balls.filter(b=>{if(b.x>B.end+20)return true;for(let i=0;i<6;i++)S.bits.push({x:b.x-10,y:b.y-20,vx:Math.random()*260-60,vy:-150-Math.random()*250,rock:1,l:.6});return false});
   }
 }
@@ -117,9 +137,12 @@ function deadly(x,y){
   for(const c of crushers)if(hit(r,{x:c.x,y:-900,w:c.w,h:c.b+900}))return'squash';
   for(const s of spikes)if(s.up>.4&&hit(r,{x:s.x+4,y:GY-24*s.up,w:s.w-8,h:24}))return'pop';
   for(const b of S.balls){const nx=Math.max(r.x,Math.min(b.x,r.x+r.w)),ny=Math.max(r.y,Math.min(b.y,r.y+r.h));if((nx-b.x)**2+(ny-b.y)**2<(b.r-3)**2)return'pop'}
-  return y>GY+140?'fall':null;
+  for(const v of vents)if(v.up>.4&&hit(r,{x:v.x+6,y:v.y-62*v.up,w:v.w-12,h:62}))return'burn';
+  for(const j of jets)if(j.up>.4&&hit(r,{x:j.x,y:j.y+3,w:j.w*j.up-14,h:22}))return'burn';
+  return y>GY+140+(L.low||0)?'fall':null;
 }
 function burst(x,y,how,k,you){
+  if(how==='burn'){for(let i=0;i<9;i++)S.bits.push({x:x+Math.random()*22,y:y+Math.random()*24,vx:Math.random()*160-80,vy:-200-Math.random()*200,rock:1,l:.7});how='pop'}
   S.bits.push({x,y,k,vx:how==='pop'?(Math.random()-.5)*420:(Math.random()-.5)*60,vy:how==='pop'?-480-Math.random()*200:how==='squash'?-120:60,r:0,vr:how==='drop'?0:(Math.random()-.5)*14,sq:how==='squash',wave:how==='drop'||how==='fall',you,l:1.6});
   yelp(how);
   let any=0;for(const f of S.f)if(!f.in&&Math.abs(f.x-x)<150&&Math.abs(f.x-x)>14&&(f.k*7+S.bits.length)%3){f.gig=1;any=1}
@@ -128,14 +151,25 @@ function burst(x,y,how,k,you){
 function player(){
   const p=S.p, run=keys.run&&!S.done;
   if(run)S.started=true;
-  if(p.on){const a=ACC*DT,w=run?SPEED:0;p.vx+=Math.max(-a,Math.min(a,w-p.vx))}
+  const stood=p.on,feet=p.y+PH,hill=L.hill&&p.on&&Math.abs(hillAt(p.x+PW/2).y-feet)<14?hillAt(p.x+PW/2):null;
+  if(p.on){
+    let w=run?SPEED:0;if(hill){w*=1-.8*hill.k;if(hill.k<-.3)w=Math.max(w,185)}   // slow up, fast down, and no brakes on the way down
+    const a=ACC*DT;p.vx+=Math.max(-a,Math.min(a,w-p.vx));p.fell=p.umb=false;
+  }
   S.buf-=DT;S.coy=p.on?.09:S.coy-DT;
   // every jump is the same jump: always forward, always as far
   if(S.buf>0&&S.coy>0&&!S.done){p.vy=-JUMP;p.vx=SPEED;p.on=false;S.coy=S.buf=0;S.started=true;tone(240,520,.12,'square',.04)}
   p.vy=Math.min(p.vy+GRAV*DT,1100);
+  if(L.hill&&!p.on){
+    if(p.vy>740)p.fell=true;                        // further than a jump: time for the umbrella
+    const was=p.umb;p.umb=!!(p.fell&&keys.run&&!S.done);
+    if(p.umb){p.vy=p.vy>130?Math.max(130,p.vy-6500*DT):p.vy;if(!was)tone(500,260,.16,'triangle',.12)}
+    if(p.fell){const w=p.umb?90:25;p.vx+=Math.max(-600*DT,Math.min(600*DT,w-p.vx))}
+  }
   const walls=[...ground,...boxes,...crushers.map(c=>({x:c.x,y:-900,w:c.w,h:c.b+900}))];
   let nx=p.x+p.vx*DT;const b={x:nx,y:p.y,w:PW,h:PH-1},was={x:p.x,y:p.y,w:PW,h:PH-1};
   for(const w of walls)if(hit(b,w)&&!hit(was,w)){nx=p.vx>0?w.x-PW:w.x+w.w;if(p.on)p.vx=0;b.x=nx}
+  if(L.hill&&hillAt(nx+PW/2).y<feet-14&&p.vy>=0){nx=p.x;p.vx=0}
   p.x=nx;
   const oy=p.y;let ny=p.y+p.vy*DT;p.on=false;p.gid=0;
   for(const w of [...ground,...boxes,...ledges,...dyn]){
@@ -143,14 +177,20 @@ function player(){
     if(p.vy>=0&&oy+PH<=w.y+.5&&ny+PH>=w.y){ny=w.y-PH;p.vy=0;p.on=true;p.gid=dyn.indexOf(w)+1;if('t'in w&&w.t<0)w.t=0}
     else if(!w.oneway&&p.vy<0&&oy>=w.y+w.h&&ny<w.y+w.h){ny=w.y+w.h;p.vy=0}
   }
+  let splat=false;
+  if(L.hill&&!p.on){
+    const y=hillAt(p.x+PW/2).y;
+    if((stood&&p.vy>=0&&Math.abs(y-feet)<14)||(p.vy>=0&&ny+PH>=y)){splat=p.vy>900&&!stood;ny=y-PH;p.vy=0;p.on=true}
+  }
   p.y=ny;S.inv-=DT;
+  if(splat)return dieYou('squash');
   const d=deadly(p.x,p.y);
   if(d&&(S.inv<=0||d==='fall'))return dieYou(d);
   if(p.x>L.goal&&!S.done){S.done=true;tone(520,1040,.3)}
 }
 // you die: the next one in line becomes you
 function dieYou(how){
-  const a=S.f.find(f=>!f.in);
+  const a=S.f.find(f=>!f.in&&!f.burn)||S.f.find(f=>!f.in);
   burst(S.p.x,S.p.y,how,0,true);tone(300,70,.4,'sawtooth',.07);
   if(!a){S.over=true;return finish()}
   S.f.splice(S.f.indexOf(a),1);
@@ -158,10 +198,10 @@ function dieYou(how){
   while(i>0&&!roomy(S.hist[i]))i--;
   S.hist.length=i+1;
   const h=S.hist[i];S.p={x:h.x,y:h.y,vx:0,vy:0,on:true,gid:0};
-  for(const f of S.f)f.p=Math.min(f.p,i);
+  for(const f of S.f)if(f.p>i){f.p=i;f.burn=0}
   S.inv=1.2;S.buf=0;S.msg={x:h.x,y:h.y,l:1.3};
 }
-const near=f=>crushers.some(c=>c.p>1.8&&c.p<2.42&&Math.abs(c.x+45-f.x-11)<75)||(f.gid&&(dyn[f.gid-1].t>.7||dyn[f.gid-1].br&&dyn[f.gid-1].p>2.7));
+const near=f=>vents.some(v=>v.p>1.9&&v.p<2.6&&Math.abs(v.x+28-f.x-11)<70)||jets.some(j=>j.p>2.3&&j.p<3&&!f.on&&Math.abs(j.y-f.y)<70)||crushers.some(c=>c.p>1.8&&c.p<2.42&&Math.abs(c.x+45-f.x-11)<75)||(f.gid&&(dyn[f.gid-1].t>.7||dyn[f.gid-1].br&&dyn[f.gid-1].p>2.7));
 // the first thing you would stand on at this x, or null over a hole
 function under(x,feet){
   let y=null;
@@ -169,13 +209,15 @@ function under(x,feet){
     if('solid'in w&&!w.solid||x<w.x||x>w.x+w.w||w.y<feet-60)continue;
     if(y===null||w.y<y)y=w.y;
   }
+  if(L.hill){const h=hillAt(x).y;if(h>=feet-60&&(y===null||h<y))y=h}
   return y;
 }
 // room for you and the whole pile, with nothing nasty above or below
 function roomy(h){
   if(!h.on||h.gid)return false;
   for(let d=0;d<=80;d+=16)if(under(h.x+PW/2-d,h.y+PH)===null)return false;
-  return![...crushers,...spikes].some(c=>h.x+PW>c.x&&h.x-75<c.x+c.w);
+  if(L.hill&&(hillAt(h.x+PW/2).k<-.3||h.x>L.cliff-60&&h.x<L.cliff+20))return false;
+  return![...crushers,...spikes,...vents].some(c=>h.x+PW>c.x&&h.x-75<c.x+c.w);
 }
 function crowd(){
   const still=S.p.on&&Math.abs(S.p.vx)<10&&S.started;
@@ -185,7 +227,8 @@ function crowd(){
     if(f.in)return true;
     let to=S.done?head:Math.max(0,Math.floor(head-(LEAD+GAP*i)*S.s*HZ));
     // no room on your side of the hole: wait in line on the other side
-    if(still&&!S.done&&!H[to].on){while(to>0&&!H[to].on)to--;const n=edge[to]=(edge[to]||0)+1;to=Math.max(0,to-(n-1)*8)}
+    if(L.hill){while(still&&to<head&&!H[to].on)to++}   // nobody waits halfway down a cliff
+    else if(still&&!S.done&&!H[to].on){while(to>0&&!H[to].on)to--;const n=edge[to]=(edge[to]||0)+1;to=Math.max(0,to-(n-1)*8)}
     let adv=Math.max(0,Math.min(2,to-f.p));
     if(!H[Math.floor(f.p)].on)adv=Math.max(1,adv);   // nobody stops in mid-air
     else if(f.photo&&S.started&&!S.done){
@@ -204,14 +247,23 @@ function crowd(){
     const h=H[Math.floor(f.p)],was=f.moving;f.moving=adv>.2;
     if(was&&!f.moving&&h.on)f.bump=.28;               // bumps into the one in front
     f.bump=Math.max(0,(f.bump||0)-DT);
-    f.x=h.x;f.y=h.y;f.on=h.on;f.gid=h.gid;f.gig-=DT;
+    f.x=h.x;f.y=h.y;f.on=h.on;f.umb=h.umb;f.gid=h.gid;f.gig-=DT;
     if(f.x>L.goal-20){f.in=true;tone(500+i*30,700+i*30,.08,'sine',.06);return true}
     const d=f.gid&&!dyn[f.gid-1].solid?'drop':deadly(f.x,f.y);
-    if(d){dead.push([f,d]);return false}
-    if((f.scared=near(f)))eek();
+    if(d==='burn'){if(!f.burn){f.burn=1.4;eek()}}
+    else if(d){dead.push([f,d]);return false}
+    if(f.burn&&(f.burn-=DT)<=0){dead.push([f,'burn']);return false}
+    if((f.scared=near(f)||f.burn>0))eek();
     return true;
   });
+  // fire jumps to anyone standing too close
+  let you=false;
+  for(const f of S.f)if(f.burn&&f.burn<1.15&&!f.in){
+    for(const o of S.f)if(!o.burn&&!o.in&&Math.abs(o.x-f.x)<19&&Math.abs(o.y-f.y)<30){o.burn=1.4;tone(400,120,.2,'sawtooth',.08,0,900)}
+    if(Math.abs(S.p.x-f.x)<19&&Math.abs(S.p.y-f.y)<30&&S.inv<=0&&!S.done)you=true;
+  }
   for(const[f,d]of dead)burst(f.x,f.y,d,f.k);
+  if(you)dieYou('burn');
 }
 const medal=n=>n===N?'Gold':n>=7?'Silver':n>=4?'Bronze':'';
 function finish(){
@@ -229,7 +281,7 @@ function step(){
     if(S.started&&!S.done)S.run+=DT;
     player();
     if(!S.over){
-      {const h=S.hist[S.hist.length-1];if(!S.p.on||Math.abs(h.x-S.p.x)>.05||Math.abs(h.y-S.p.y)>.05||!h.on)S.hist.push({x:S.p.x,y:S.p.y,on:S.p.on,gid:S.p.gid})}
+      {const h=S.hist[S.hist.length-1];if(!S.p.on||Math.abs(h.x-S.p.x)>.05||Math.abs(h.y-S.p.y)>.05||!h.on)S.hist.push({x:S.p.x,y:S.p.y,on:S.p.on,gid:S.p.gid,umb:S.p.umb})}
       crowd();
       if(S.done&&!S.fin&&S.f.every(f=>f.in)){S.tail+=DT;if(S.tail>.6)finish()}
     }
@@ -246,17 +298,19 @@ const inky=new Image();inky.src='ink.png';
 const IW=204,IH=190,IA=90;     // one drawing in the sheet, and where the middle of the body is
 function guy(x,y,o){
   if(!inky.complete||!inky.naturalWidth)return;
-  const{on,you,ph=0,rot=0,sq,scared,gig,k=0,photo,flash,wave,sleeper}=o,nap=o.nap&&!sq&&!rot&&!wave;
+  const{on,you,ph=0,rot=0,sq,scared,gig,k=0,photo,flash,wave,sleeper,umb,burn}=o,nap=o.nap&&!sq&&!rot&&!wave;
   const panic=!nap&&(sq||rot||scared),z=.327*(you?1.08:.92+(k*7%5)*.05);
   g.save();g.translate(x+PW/2,y+PH+1);
   if(sq)g.scale(1.6,.3);
+  if(o.tilt)g.rotate(o.tilt);
+  if(umb&&!calm)g.rotate(Math.sin(S.t*3+k)*.09);
   if(rot){g.translate(0,-PH/2);g.rotate(rot);g.translate(0,PH/2)}
   if(scared&&!calm&&!nap)g.translate(Math.sin(S.t*70+k)*1.6,0);
   let hop=0;
   if(nap){if(!calm){const b=Math.sin(S.t*1.8)*.05;g.rotate(-.09+b*.6);g.scale(1-b,1+b)}}
   else if(gig&&!scared)hop=Math.abs(Math.sin(S.t*22+k))*5;
   else if(on&&!calm){const w=Math.sin(ph);hop=Math.abs(w)*4;g.translate(w*4,0);g.rotate(w*.15);g.translate(-w*4,0)}
-  else if(o.air&&!wave)g.scale(.94,1.08);
+  else if(o.air&&!wave&&!umb)g.scale(.94,1.08);
   else if(o.bump>0&&!calm){const b=Math.sin(o.bump/.28*Math.PI)*.16;g.scale(1-b,1+b*.7);g.rotate(-b*.7)}
   else if(!sq&&!rot&&!wave&&!calm){const b=Math.sin(S.t*4+k)*.03;g.scale(1-b,1+b)}
   g.translate(0,-hop);g.scale(z,z);
@@ -280,6 +334,10 @@ function guy(x,y,o){
     g.beginPath();g.roundRect(-36,-151,84,18,9);g.fill();g.stroke();
   }
   g.scale(1/z,1/z);
+  if(umb){const w=calm?0:Math.sin(S.t*3+k)*2;g.strokeStyle='#000';g.fillStyle='#000';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(17,-16);g.lineTo(6+w,-84);g.stroke();
+    g.beginPath();g.moveTo(-32+w,-62);g.quadraticCurveTo(-26+w,-98,6+w,-98);g.quadraticCurveTo(38+w,-98,44+w,-62);for(let i=0;i<4;i++)g.quadraticCurveTo(34.5+w-i*19,-71,25+w-i*19,-62);g.closePath();g.strokeStyle='#fff';g.lineWidth=2;g.fill();g.stroke();
+    for(const q of[-13,6,25]){g.beginPath();g.moveTo(6+w,-97);g.quadraticCurveTo(6+w+(q-6)*.9,-86,q+w,-63);g.stroke()}}
+  if(burn)for(let i=0;i<3;i++)flame(-14+i*14,-26-(i===1?12:0),17,30,i+k);
   if(nap){g.fillStyle='#000';g.strokeStyle='#fff';g.lineWidth=4;g.textAlign='center';for(let i=0;i<3;i++){const u=(S.t*.45+i/3)%1;g.globalAlpha=Math.min(1,(1-u)*3);g.font=`700 ${12+u*13}px "Trebuchet MS",Verdana,sans-serif`;const X=16+u*20+Math.sin(u*7)*4,Y=-52-u*48;g.strokeText('z',X,Y);g.fillText('z',X,Y)}g.globalAlpha=1}
   if(you){const f=Math.sin(S.t*8)*2.5;g.fillStyle=g.strokeStyle='#000';g.lineWidth=3.6;g.lineJoin=g.lineCap='round';g.beginPath();g.moveTo(26,-56);g.lineTo(26,-90);g.stroke();g.beginPath();g.moveTo(26,-90);g.lineTo(62,-77+f);g.lineTo(26,-63);g.closePath();g.fill();g.stroke()}
   if(photo){g.strokeStyle='#fff';g.lineWidth=2;g.fillStyle='#000';g.beginPath();g.roundRect(8,-24,18,14,3);g.fill();g.stroke();g.beginPath();g.arc(25,-17,5.4,0,7);g.fill();g.stroke();
@@ -293,11 +351,23 @@ const pic=f=>{const i=new Image();i.src=f;return i};
 const SCENES=[['coast.webp',628],['ruins.webp',560],['ski.webp',560]].map(([f,row])=>({i:pic(f),row}));
 function paper(c,VH){
   const base=oy+GY,P=SCENES[li];
+  if(!P)return volcano(c,VH);
   if(P.i.complete&&P.i.naturalWidth){
     const z=.64,w=P.i.naturalWidth*z,h=P.i.naturalHeight*z,off=((c+300)*.28%w+w)%w;
     for(let x=-off;x<VW;x+=w)g.drawImage(P.i,x,base-P.row*z,w+.6,h);
   }
   if(li===2&&!calm){g.fillStyle='#fff';g.strokeStyle='#999';g.lineWidth=1.4;for(let i=0;i<22;i++){const y=(rnd(i)*VH+S.t*(26+i%4*9))%base,x=((rnd(i+50)*VW-c*.6+Math.sin(S.t+i)*12)%VW+VW)%VW;g.beginPath();g.arc(x,y,2.6,0,7);g.fill();g.stroke()}}
+}
+// plain shapes until there is a drawing
+function volcano(c,VH){
+  const b=oy+GY-S.cy*.22,x=VW*.62-(c-1800)*.07;g.strokeStyle='#b5b5b5';g.lineWidth=2;g.lineJoin=g.lineCap='round';g.fillStyle='#fff';
+  g.beginPath();g.moveTo(x-420,b+300);g.quadraticCurveTo(x-120,b-60,x-52,b-330);g.lineTo(x-20,b-316);g.lineTo(x+14,b-326);g.lineTo(x+54,b-332);g.quadraticCurveTo(x+130,b-60,x+430,b+300);g.stroke();
+  for(let i=0;i<5;i++){const u=(S.t*.06+i/5)%1;g.globalAlpha=Math.min(1,(1-u)*2);g.beginPath();g.arc(x+Math.sin(u*6+i)*16+u*70,b-335-u*190,14+u*34,0,7);g.fill();g.stroke()}
+  g.globalAlpha=1;for(const q of[-30,8,36]){g.beginPath();g.moveTo(x+q,b-318);g.quadraticCurveTo(x+q*1.6-8,b-240,x+q*2.4,b-170);g.stroke()}
+}
+function flame(x,y,w,h,n){ // black outside, white heart
+  const t=calm?n:S.t*11+n*2.3,a=Math.sin(t)*w*.22,q=h*(1+Math.sin(t*1.7)*.09);
+  for(const[k,col]of[[1,INK],[.5,'#fff']]){g.fillStyle=col;g.beginPath();g.moveTo(x-w*.5*k,y);g.bezierCurveTo(x-w*.62*k,y-q*.45*k,x-w*.1*k+a*.4,y-q*.55*k,x+a*k,y-q*k);g.bezierCurveTo(x+w*.2*k+a*.4,y-q*.6*k,x+w*.64*k,y-q*.4*k,x+w*.5*k,y);g.closePath();g.fill()}
 }
 // smashers, one per level: [first and last row of the pole that can be repeated upwards]
 const smash=pic('smash.png'),SW=256,SH=451,POLE=[[30,205],[5,215],[40,150]];
@@ -322,26 +392,42 @@ function girder(x,y,w,h){          // the riveted ends keep their shape, the mid
 let W,H,sc,VW,oy;
 function size(){
   const d=Math.min(2.5,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;
-  VW=Math.max(470,Math.min(1000,620*W/H));sc=W/VW;oy=H/sc*(H>W?.66:.76)-GY;g.setTransform(d,0,0,d,0,0);
+  VW=Math.max(470,Math.min(1000,620*W/H))*(L?.zoom||1);sc=W/VW;oy=H/sc*(H>W?.66:.76)-GY;g.setTransform(d,0,0,d,0,0);
 }
 function text(t,x,y,px){g.font=`700 ${px}px "Trebuchet MS",Verdana,sans-serif`;g.fillText(t,x,y)}
 function draw(){
   g.save();g.fillStyle='#fff';g.fillRect(0,0,W,H);g.scale(sc,sc);
-  const want=S.p.x-VW*.6;S.cam+=(want-S.cam)*(Math.abs(want-S.cam)>1500?1:.12);
+  const want=S.p.x-VW*(L.hill?.5:.6);S.cam+=(want-S.cam)*(Math.abs(want-S.cam)>1500?1:.12);
   const c=S.cam,VH=H/sc;
+  if(L.hill){ // the camera climbs with you, and looks down before a cliff
+    const y=S.p.y+PH-GY+(S.p.on?(S.p.x>L.cliff-190&&S.p.x<L.cliff?150:0):S.p.fell?70:0);S.cy+=(y-S.cy)*(Math.abs(y-S.cy)>900?1:.09)}
   paper(c,VH);
-  g.translate(-c,oy);
+  g.translate(-c,oy-S.cy);
   if(!props.naturalWidth||!end.naturalWidth){g.restore();return}
   g.textAlign='center';g.fillStyle=INK;
-  for(let[x,t,dy=0]of L.hints){t=mouse&&KEYHINT[t]||t;g.font='700 21px "Trebuchet MS",Verdana,sans-serif';g.strokeStyle='#fff';g.lineWidth=7;g.lineJoin='round';g.strokeText(t,x,GY-225+dy);g.fillStyle=INK;text(t,x,GY-225+dy,21)}
-  g.drawImage(end,0,0,346,420,L.goal+11-68,GY-169,140,170);
+  for(let[x,t,dy=0]of L.hints){t=mouse&&KEYHINT[t]||t;g.font='700 21px "Trebuchet MS",Verdana,sans-serif';g.strokeStyle='#fff';g.lineWidth=7;g.lineJoin='round';const y=floorY(x)-225+dy;g.strokeText(t,x,y);g.fillStyle=INK;text(t,x,y,21)}
+  g.drawImage(end,0,0,346,420,L.goal+11-68,floorY(L.goal)-169,140,170);
   for(const s of spikes){const h=5+27*s.up+(s.p>1.8&&s.p<2.3?4:0);g.drawImage(props,0,50,400,162,s.x,GY-h,s.w,s.w*.405)}   // the ground hides the rest
+  for(const v of vents){
+    g.fillStyle=INK;g.fillRect(v.x,v.y-5,v.w,6);
+    const h=v.up?74*v.up:v.p>1.9?16:0;if(h)for(let i=0;i<3;i++)flame(v.x+11+i*17,v.y-3,22,h*(i===1?1:.78),i+v.x);
+  }
+  for(const j of jets){
+    g.fillStyle=INK;g.beginPath();g.roundRect(j.x-6,j.y-5,22,38,5);g.fill();
+    const h=j.up?j.w*j.up:j.p>2.3?34:0;if(h){g.save();g.translate(j.x+12,j.y+14);g.rotate(Math.PI/2);flame(0,0,34,h,j.y);g.restore()}
+  }
+  const tilt=(x,on)=>L.hill&&on?-Math.atan(hillAt(x+PW/2).k)*.8:0;
   const into=(x,y,o)=>{              // smaller and fainter as they walk in
     const e=Math.max(0,Math.min(1,(x-L.goal+50)/44));if(!e)return guy(x,y,o);
     const q=1-.4*e,X=x+PW/2,Y=y+PH;g.save();g.globalAlpha=1-e*e*.9;g.translate(X,Y);g.scale(q,q);g.translate(-X,-Y);guy(x,y,o);g.restore()};
   // first in line first, so every face stays visible
-  for(const f of[...S.f].sort((a,b)=>(a.nap>0)-(b.nap>0))){if(!f.in)into(f.x+f.ox*.4,f.y,{bump:f.bump,sleeper:f.sleeper,nap:f.nap>0,on:f.on&&f.moving,air:!f.on,ph:f.p*.16+f.k,k:f.k,scared:f.scared,gig:f.gig>0,photo:f.photo,flash:f.stop>.85})}
-  if(!S.over&&!S.done&&(S.inv<=0||Math.floor(S.t*14)%2))into(S.p.x,S.p.y,{on:S.p.on&&S.p.vx>10,air:!S.p.on,you:1,ph:S.p.on&&S.p.vx>10?S.t*19:0});
+  for(const f of[...S.f].sort((a,b)=>(a.nap>0)-(b.nap>0))){if(!f.in)into(f.x+f.ox*.4,f.y,{tilt:tilt(f.x,f.on),umb:f.umb,burn:f.burn>0,bump:f.bump,sleeper:f.sleeper,nap:f.nap>0,on:f.on&&f.moving,air:!f.on,ph:f.p*.16+f.k,k:f.k,scared:f.scared,gig:f.gig>0,photo:f.photo,flash:f.stop>.85})}
+  if(!S.over&&!S.done&&(S.inv<=0||Math.floor(S.t*14)%2))into(S.p.x,S.p.y,{tilt:tilt(S.p.x,S.p.on),umb:S.p.umb,on:S.p.on&&S.p.vx>10,air:!S.p.on,you:1,ph:S.p.on&&S.p.vx>10?S.t*19:0});
+  if(L.hill){
+    const P=L.hill,top=S.cy-oy;g.save();g.beginPath();g.moveTo(-4000,GY+2500);g.lineTo(-4000,GY-P[0][1]);for(const[x,h]of P)g.lineTo(x,GY-h);g.lineTo(9000,GY-P[P.length-1][1]);g.lineTo(9000,GY+2500);g.closePath();g.fillStyle=INK;g.fill();
+    if(specks.naturalWidth){g.clip();const w=2172*.6,h=360;for(let y=Math.floor(top/h)*h;y<top+VH;y+=h)for(let x=Math.floor((c-20)/w)*w;x<c+VW;x+=w)g.drawImage(specks,0,0,2172,600,x+(y/h%2)*0,y,w,h)}
+    g.restore();
+  }
   g.fillStyle=INK;ground.forEach((r,i)=>{const a=i?r.x:-4000,b=i<ground.length-1?r.x+r.w:r.x+4000;g.fillRect(a,r.y,b-a,VH);
     if(specks.naturalWidth){const A=Math.max(a,c-20),B=Math.min(b,c+VW+20),w=2172*.6;if(B>A){g.save();g.beginPath();g.rect(A,r.y,B-A,VH);g.clip();for(let x=Math.floor(A/w)*w;x<B;x+=w)g.drawImage(specks,x,r.y,w,724*.6);g.restore()}}});
   for(const r of boxes)if(!r.wall)g.drawImage(end,351,0,260,165,r.x-1,r.y-1,r.w+2,r.h+2);
@@ -361,7 +447,7 @@ function draw(){
     girder(t.x+1,y,t.w-2,t.h);
     if(t.t>=0){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(t.x+24,y+1);g.lineTo(t.x+31,y+8);g.lineTo(t.x+26,y+17);g.moveTo(t.x+31,y+8);g.lineTo(t.x+43,y+6);g.lineTo(t.x+47,y+17);g.stroke();g.strokeStyle=INK;g.lineWidth=3}
   }
-  if(L.balls){g.fillStyle=INK;g.fillRect(L.balls.x-28,-1400,56,1400+GY-330);
+  if(L.balls){g.fillStyle=INK;{const y=floorY(L.balls.x)-330;g.fillRect(L.balls.x-28,y-1700,56,1700)}
     for(const b of S.balls){g.save();g.translate(b.x,b.y);g.rotate(b.x/b.r);g.drawImage(props,410,50,160,160,-b.r,-b.r,b.r*2,b.r*2);g.restore()}}
   for(const b of S.bits)if(b.rock){g.fillStyle=INK;g.fillRect(b.x,b.y,9,9)}else guy(b.x,b.y,{you:b.you,k:b.k,rot:b.r,sq:b.sq,wave:b.wave});
   if(S.msg){g.fillStyle=INK;text('You are the next one now',S.msg.x,S.msg.y-108-(1.3-S.msg.l)*20,20)}
@@ -426,6 +512,6 @@ function frame(n){
   draw();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__game={get S(){return S},get L(){return L},get h(){return{crushers,spikes,bridges,tiles}},step,draw,play,jump,run:v=>keys.run=v};
+window.__game={get S(){return S},get L(){return L},get h(){return{vents,jets,crushers,spikes,bridges,tiles}},step,draw,play,jump,run:v=>keys.run=v};
 }
 </script></body></html>
