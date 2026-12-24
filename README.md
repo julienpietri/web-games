@@ -6,7 +6,7 @@ Both games are prototypes and still changing.
 
 ## Follow Me
 
-[![Follow Me: a leader with a flag and a queue of creatures in front of a stone smasher, one of them asleep](images/follow-me.png)](https://julienpietri.github.io/web-games/follow-me/)
+[![Follow Me: a hotel with silly creatures in its windows, and a queue of them chased by a giant ball](images/follow-me.png)](https://julienpietri.github.io/web-games/follow-me/)
 
 **[Play Follow Me](https://julienpietri.github.io/web-games/follow-me/)**
 
@@ -14,9 +14,10 @@ You're on holiday with ten little creatures who copy everything you do, a moment
 
 - **Phone:** hold to run, let go to stop, flick up to jump.
 - **Computer:** hold the right arrow to run, Space to jump, R to restart.
-- **Four levels:** Beach, Ruins, Ski resort and Volcano (the Volcano still has placeholder drawings).
-- **The Full Trip:** all four levels in a row with the same ten creatures. Whoever you lose is gone for good, and there's a holiday photo at the end, if the photographer survives.
-- Watch out for the one in the nightcap, and the one with the camera.
+- **Eight levels:** two each on the beach, in the ruins, in the snow and on a volcano (the volcano still has placeholder drawings).
+- **The hotel fills up:** everyone you save gets a room for good, and more guests open more levels. Left someone behind? Go back: they're the ones with the suitcases.
+- **The Full Trip:** four levels in a row with the same ten creatures. Whoever you lose is gone for good, and there's a holiday photo at the end, if the photographer survives.
+- Watch out for the one in the nightcap, the one with the camera, the one with the rubber ring, and the one who loves fire.
 
 ## Pétanque
 

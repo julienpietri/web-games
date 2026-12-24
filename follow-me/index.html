@@ -6,7 +6,7 @@
 :root{color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#fff;color:#000;font:600 16px/1.4 "Trebuchet MS",Verdana,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:#fff;background:#000;border:0;border-radius:12px;min-height:48px;padding:0 18px;cursor:pointer}
 button:focus-visible{outline:3px solid #000;outline-offset:2px}
 #top{position:fixed;top:10px;right:10px;display:flex;gap:6px}
@@ -17,8 +17,19 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 .card h1{font-size:44px;line-height:1.05;margin:0 0 8px}
 .card p{margin:0 0 16px}
 .card div{display:grid;gap:10px}
-#lv button{display:flex;justify-content:space-between;align-items:center;min-height:58px;text-align:left}
-#lv span:last-child{font-size:14px}
+#lv{gap:0!important}
+#lv button{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;text-align:left;width:100%}
+#lv .fl{background:#fff;color:#000;border:3px solid #000;border-top:0;border-radius:0;padding:5px 8px 7px;min-height:62px}
+#lv .fl.shut{background:#000;color:#fff;min-height:44px;align-items:center}
+#lv .trip{margin-top:12px;align-items:center;min-height:52px}
+#lv span:last-of-type{font-size:14px}
+#lv button:disabled{cursor:default}#lv .trip:disabled{background:#fff;color:#666;border:2.5px dashed #888}
+#end h1{font-size:36px}
+.fl canvas,#row{display:block;width:100%;height:36px}
+#row{margin:0 0 14px}
+#roof{background:#000;color:#fff;border-radius:16px 16px 0 0;padding:7px 10px;display:flex;justify-content:space-between;align-items:baseline}
+#roof b{font-size:19px;letter-spacing:.18em}#roof span{font-size:14px}
+#menu .card{padding:18px 16px}#menu h1{font-size:38px}#menu p{margin-bottom:12px;font-size:15px}
 #top button,.alt{background:#fff;color:#000;border:2.5px solid #000}
 .card{border:4px solid #000}
 .ov{overflow:auto;touch-action:pan-y}
@@ -30,7 +41,7 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 <canvas id="c" aria-label="Follow Me game"></canvas>
 <div id="top"><button id="mute">Sound on</button><button id="again">Restart</button></div>
 <div class="ov on" id="menu"><div class="card"><h1>Follow Me</h1><p class="thumb">Hold to run. Let go to stop. Flick up to jump. They copy you, late.</p><p class="keys">Hold the right arrow to run, let go to stop, Space to jump. They copy you, late.</p><div id="lv"></div></div></div>
-<div class="ov" id="end"><div class="card"><img id="photo" alt=""><h1 id="et"></h1><p id="ep"></p><div><button id="sh">Send the photo</button><button id="nx">Next level</button><button id="eb">Again</button><button id="mn" class="alt">All levels</button></div></div></div>
+<div class="ov" id="end"><div class="card"><img id="photo" alt=""><h1 id="et"></h1><canvas id="row"></canvas><p id="ep"></p><div><button id="sh">Send the photo</button><button id="nx">Next level</button><button id="eb">Again</button><button id="mn" class="alt">The hotel</button></div></div></div>
 <script>
 {
 // ---------- tuning: change these to change the feel ----------
@@ -45,29 +56,55 @@ const FLICK=24;      // how many pixels of upward thumb movement count as a jump
 
 // ---------- levels ----------
 // ground: [from,to]  crushers/spikes: [x,offset]  bridges: [x,width]  tiles: [x,how many]
+// need: how many hotel guests open it. place: 0 beach, 1 ruins, 2 snow, 3 volcano. sleeper, photo, ring, cook: which creature it is
 const LEVELS=[
-{name:'Beach',mood:'Easy',goal:3150,
+{id:'beach',place:0,need:0,name:'Beach',mood:'Easy',goal:3330,
   ground:[[-500,700],[785,1500],[1590,2300],[2560,3900]],boxes:[[2795,76,48]],ledges:[],
-  crushers:[[1290,0],[1980,1]],spikes:[],bridges:[[2300,260]],tiles:[],
-  hints:[[190,'Hold to run'],[560,'Flick up to jump'],[1060,'Let go to stop'],[1060,'They queue up. Leave room!',26],[2130,'This bridge comes and goes']]},
- {name:'Ruins',mood:'Medium',goal:3970,sleeper:6,
+  crushers:[[1290,0],[1980,1],[3060,1.7]],spikes:[[1000,0]],bridges:[[2300,260]],tiles:[],
+  hints:[[190,'Hold to run'],[560,'Flick up to jump'],[930,'Let go to stop'],[930,'They queue up. Leave room!',26],[2130,'This bridge comes and goes']]},
+ {id:'ruins',place:1,need:5,name:'Ruins',mood:'Medium',goal:3970,sleeper:6,
   ground:[[-500,620],[715,1590],[1850,2290],[2385,3260],[3500,4700]],boxes:[],ledges:[],
   crushers:[[430,0],[1270,1.2],[2630,0],[2950,1.7]],spikes:[[960,0],[2100,.6],[3730,0]],bridges:[[3260,240]],tiles:[[1590,4]],
   hints:[[190,'One of them is a sleeper'],[190,'Stop too long and he dozes off.',26],[950,'Spikes'],[1720,'It falls after you'],[2840,'Two in a row']]},
+ // tide: the low ground floods. every: seconds for a full turn, dry: how long it stays away, up: how high it comes
+ {id:'tide',place:0,need:12,name:'High tide',mood:'Medium',goal:3890,ring:3,eye:.5,zoom:1.05,
+  hill:[[-600,70],[300,70],[500,0],[800,0],[1000,70],[1600,70],[1750,0],[2060,0],[2220,70],[2680,70],[2680,-900],[2775,-900],[2775,70],[2930,70],[3090,0],[3490,0],[3660,70],[6000,70]],
+  tide:{every:9,dry:6.2,up:46,off:0},
+  ground:[],boxes:[],ledges:[],crushers:[[1240,0]],spikes:[[2400,.8]],bridges:[],tiles:[],
+  hints:[[190,'The tide is coming in'],[190,'Wait for them on high ground',26],[1100,'He has a rubber ring.'],[1100,'It saves him once',26],[2530,'Hole ahead'],[3290,'Hurry!']]},
  // hill: [x, height], and a hole is a dip to -900. ice: [from,to]
- {name:'Ski resort',mood:'Mean',goal:4640,photo:4,calmer:1.1,zoom:1.15,eye:.4,
+ {id:'ski',place:2,need:20,name:'Ski resort',mood:'Mean',goal:4640,photo:4,calmer:1.1,zoom:1.15,eye:.4,
   hill:[[-600,0],[1080,0],[1330,100],[1560,100],[1810,0],[2090,0],[2090,-900],[2205,-900],[2205,0],[3450,0],[3700,100],[3920,100],[4170,0],[6000,0]],
   ice:[[330,1070],[1830,2090],[2700,3370],[4190,4480]],
   ground:[],boxes:[],ledges:[],crushers:[[970,0],[3010,0],[3270,3.6]],spikes:[[2480,.8],[4270,0]],bridges:[],tiles:[],
   hints:[[190,'Ice ahead'],[560,'Let go early. You slide,'],[560,'and then they push you',26],[1450,'Then jump at the bottom'],[2830,'No stopping in between'],[3810,'Here we go again']]},
+ // chase: past x=at, a ball lands this far back and rolls after you. sync: smasher number and where its cycle starts
+ {id:'temple',place:1,need:28,name:'Temple',mood:'Mean',goal:4000,sleeper:6,zoom:1.3,eye:.78,
+  ground:[[-500,560],[655,1500],[1825,2700],[2795,3140],[3235,3640],[3735,4900]],boxes:[[2930,76,48]],ledges:[],
+  crushers:[[980,0],[1200,2.5],[1620,1],[3440,0]],spikes:[[2060,0]],bridges:[],tiles:[[1500,5]],
+  chase:{at:2380,back:310,v:214,end:3650,sync:[3,1.2]},
+  hints:[[190,'The sleeper is back'],[870,'Two for one'],[1400,'This floor falls after you'],[2300,'Do NOT wake the ball'],[2610,'RUN!'],[3340,'Not now!']]},
  // hill: [x, height]. The same x twice is a cliff. vents: [x,offset]  jets: [height,length,offset], out of the cliff wall
- {name:'Volcano',mood:'Very mean',goal:4850,zoom:1.18,low:230,cliff:3700,
+ {id:'volcano',place:3,need:36,name:'Volcano',mood:'Very mean',goal:4850,zoom:1.18,low:230,cliff:3700,
   hill:[[-600,0],[500,0],[800,110],[1100,110],[1300,0],[1800,0],[2200,150],[2560,150],[2760,240],[2960,240],[3260,370],[3700,370],[3700,-230],[6000,-230]],
   ground:[],boxes:[],ledges:[[2270,250,150]],crushers:[],spikes:[],bridges:[],tiles:[],
   vents:[[1340,0],[1620,1.6],[3440,0],[4500,1]],jets:[[190,230,0],[10,370,3]],
   balls:{x:2810,end:1930,every:10,v:170},
   hints:[[190,'Fire spreads. Leave gaps!'],[950,'Downhill, nobody can stop'],[2010,'Get off the floor, again'],[3560,'Hold to open the umbrella'],[3560,'Let go to drop',26]]},
+ {id:'black',place:2,need:45,name:'Black run',mood:'Very mean',goal:4630,photo:4,zoom:1.15,eye:.4,
+  hill:[[-600,260],[440,260],[650,160],[790,160],[790,-900],[895,-900],[895,160],[1680,160],[1980,0],[2420,0],[2820,170],[3450,170],[3700,60],[3840,60],[3840,-900],[3945,-900],[3945,60],[6000,60]],
+  ice:[[1010,1440],[3970,4400]],
+  ground:[],boxes:[],ledges:[],crushers:[[1330,0],[3130,1],[4290,0]],spikes:[[2040,0]],bridges:[],tiles:[],
+  balls:{x:2860,end:2390,every:9,v:170,first:3},
+  hints:[[190,'Straight down. No brakes.'],[1130,'Ice'],[1590,'Look down, then go'],[2270,'Snowballs'],[2270,'Go right after one',26],[3390,'Jump at the bottom'],[4130,'Last one. Slide well!']]},
+ {id:'crater',place:3,need:55,name:'Crater',mood:'Cruel',goal:4540,cook:5,zoom:1.12,eye:.5,
+  hill:[[-600,90],[330,90],[500,0],[760,0],[960,90],[1600,90],[1760,0],[2040,0],[2230,100],[2620,100],[2620,-900],[2715,-900],[2715,100],[3330,100],[3510,0],[3880,0],[4100,120],[6000,120]],
+  tide:{every:9.4,dry:6.6,up:56,off:0,lava:1},
+  ground:[],boxes:[],ledges:[],crushers:[],spikes:[],bridges:[],tiles:[],
+  vents:[[1230,0],[2345,1.4],[2960,.6],[4310,.4]],
+  hints:[[190,'He loves fire.'],[190,'The others do not love him',26],[650,'The lava comes and goes'],[1130,'If he burns, keep running!'],[2490,'Hole ahead'],[3600,'Hurry!']]},
 ];
+const TRIP=['beach','ruins','ski','volcano'].map(d=>LEVELS.findIndex(l=>l.id===d));   // the stops of The Full Trip
 // ---------- hills ----------
 function hillAt(x){const P=L.hill;let i=P.length-2;while(i>0&&P[i][0]>x)i--;while(i<P.length-2&&P[i+1][0]===P[i][0])i++;
   const[a,h]=P[i],[b,q]=P[i+1],k=(q-h)/(b-a);return{y:GY-(h+k*(x-a)),k}}
@@ -80,8 +117,22 @@ const mouse=matchMedia('(hover:hover) and (pointer:fine)').matches,KEYHINT={'Hol
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let S,L,li=0,ground,boxes,ledges,crushers,spikes,bridges,tiles,dyn,vents,jets;
 let keys={},muted=false,ac=null,best={},playing=false;
-// the ski resort was rebuilt, so its old record goes
-try{const now=localStorage.getItem('followme-best4');best=JSON.parse(now||localStorage.getItem('followme-levels10'))||{};if(!now)delete best[2]}catch{}
+// ---------- the hotel: who has a room, for each level ----------
+let hotel={};
+try{
+  const b=JSON.parse(localStorage.getItem('followme-best5')),h=JSON.parse(localStorage.getItem('followme-hotel'));
+  if(b)best=b;
+  if(h&&typeof h==='object')for(const l of LEVELS){if(Array.isArray(h[l.id]))hotel[l.id]=[...new Set(h[l.id])].filter(k=>k>=0&&k<N);if(h.old)hotel.old=1}
+  if(!b&&!h){   // records from before the hotel move in too
+    const o=JSON.parse(localStorage.getItem('followme-best4'));
+    if(o){if(o.trip){best.trip=o.trip;hotel.old=1}
+      TRIP.forEach((li,i)=>{const n=Math.min(N,Math.max(+o[i]?.n||0,+o.trip?.n||0));if(o[i])best[LEVELS[li].id]=o[i];if(n)hotel[LEVELS[li].id]=Array.from({length:n},(_,k)=>k)});
+      localStorage.setItem('followme-best5',JSON.stringify(best));localStorage.setItem('followme-hotel',JSON.stringify(hotel))}
+  }
+}catch{}
+const rooms=l=>hotel[l.id]||[], guests=()=>LEVELS.reduce((n,l)=>n+rooms(l).length,0);
+const isOpen=(l,n=guests())=>n>=l.need||rooms(l).length>0||!!hotel.old&&TRIP.includes(LEVELS.indexOf(l));
+function checkIn(l,who){const had=rooms(l),fresh=who.filter(k=>!had.includes(k));if(fresh.length){hotel[l.id]=[...had,...fresh];save('followme-hotel',hotel)}return fresh}
 
 function reset(i=li){
   li=i;L=LEVELS[i];if(W)size();
@@ -95,11 +146,14 @@ function reset(i=li){
   bridges=L.bridges.map(([x,w])=>({x,y:GY,w,h:18,solid:1,p:0,br:1}));
   tiles=L.tiles.flatMap(([x,n])=>Array.from({length:n},(_,k)=>({x:x+k*65,y:GY,w:65,h:18,solid:1,t:-1})));
   dyn=[...bridges,...tiles];
-  S={t:0,run:0,started:false,done:false,over:false,p:{x:60,y:GY-PH,vx:0,vy:0,on:true,gid:0},coy:0,buf:0,inv:0,
-     hist:[],f:[],s:1,balls:[],bt:.5,bits:[],cam:-300,cy:0,tail:0,shoved:0,wait:.25,hitT:0,bonk:null,msg:null};
-  for(let k=0;k<HZ*3;k++)S.hist.push({x:60-(HZ*3-k)*1.4,y:GY-PH,on:1,gid:0});
-  const who=trip?trip.who:Array.from({length:N},(_,k)=>k);
-  who.forEach((k,i)=>S.f.push({p:S.hist.length-1-(LEAD+GAP*i)*HZ,ox:((k*7)%11-5)*1.5,x:-999,y:GY-PH,k,gig:0,photo:k===(trip?PHOTO:L.photo),sleeper:k===(trip?SLEEPER:L.sleeper),nap:0,idle:0,awake:0,pt:3,stop:0}));
+  const y0=floorY(60)-PH;
+  S={t:0,run:0,started:false,done:false,over:false,sea:-25,ch:0,p:{x:60,y:y0,vx:0,vy:0,on:true,gid:0},coy:0,buf:0,inv:0,
+     hist:[],f:[],s:1,balls:[],bt:L.balls?.first||.5,bits:[],cam:-300,cy:0,tail:0,shoved:0,wait:.25,hitT:0,bonk:null,msg:null};
+  for(let k=0;k<HZ*3;k++)S.hist.push({x:60-(HZ*3-k)*1.4,y:y0,on:1,gid:0});
+  const home=trip?[]:rooms(L),all=Array.from({length:N},(_,k)=>k),late=home.length&&home.length<N;
+  const who=trip?trip.who:[...all.filter(k=>!home.includes(k)),...all.filter(k=>home.includes(k))];   // the ones still missing walk right behind you
+  S.late=late?N-home.length:0;
+  who.forEach((k,i)=>S.f.push({p:S.hist.length-1-(LEAD+GAP*i)*HZ,ox:((k*7)%11-5)*1.5,x:-999,y:y0,k,bag:late&&!home.includes(k),ring:!trip&&k===L.ring,cook:!trip&&k===L.cook,safe:0,gig:0,photo:k===(trip?PHOTO:L.photo),sleeper:k===(trip?SLEEPER:L.sleeper),nap:0,idle:0,awake:0,pt:3,stop:0}));
   keys={};$('end').classList.remove('on');
 }
 const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -133,6 +187,19 @@ function world(){
     if(!was&&j.up&&S.p.x>L.cliff-300)tone(210,70,.6,'sawtooth',.12,0,520)}
   for(const b of bridges){b.p=S.t%4.8;b.solid=b.p<3.4}
   for(const t of tiles)if(t.t>=0){t.t+=DT;t.solid=t.t<2;if(t.t>4){t.t=-1;t.solid=1}}
+  if(L.tide){
+    const T=L.tide,was=S.tp||0,p=S.tp=(S.t+T.off)%T.every,d=T.dry;
+    S.sea=p<d-1.2?-25:p<d?-25+(p-d+1.2)/1.2*22:p<d+.8?-3+(p-d)/.8*(T.up+3):p<T.every-.8?T.up:T.up-(p-T.every+.8)/.8*(T.up+25);
+    if(was<d-1.1&&p>=d-1.1)tone(90,150,1.3,'sawtooth',T.lava?.12:.07,0,T.lava?300:700);
+  }
+  if(L.chase){
+    const C=L.chase;
+    if(!S.ch&&S.p.x>C.at){S.ch=1;S.balls.push({x:C.at-C.back,y:-260,r:52,vy:0,air:1,big:1});const c=crushers[C.sync[0]];c.off=C.sync[1]-S.t%3.4+3.4;tone(60,40,.9,'sawtooth',.2,0,200)}
+    S.balls=S.balls.filter(b=>{
+      if(b.air){b.vy+=GRAV*DT;b.y+=b.vy*DT;if(b.y>=GY-b.r){b.y=GY-b.r;b.air=0;tone(80,35,.4,'triangle',.3)}}else{b.x+=C.v*DT;if(!quiet('roll',260))tone(70,50,.2,'triangle',.16)}
+      if(b.x<C.end)return true;for(let i=0;i<14;i++)S.bits.push({x:b.x+Math.random()*40-20,y:b.y+Math.random()*40-20,vx:Math.random()*420-260,vy:-200-Math.random()*380,rock:1,l:.9});tone(90,30,.5,'sawtooth',.2,0,300);return false});
+    if(S.ch&&!S.balls.length&&S.p.x<C.at-60)S.ch=0;
+  }
   if(L.balls){
     const B=L.balls;S.bt-=DT;if(S.bt<=0){S.bt=B.every;S.balls.push({x:B.x,y:floorY(B.x)-520,r:20,vy:0,air:1})}
     for(const b of S.balls){
@@ -150,11 +217,12 @@ function deadly(x,y){
   for(const b of S.balls){const nx=Math.max(r.x,Math.min(b.x,r.x+r.w)),ny=Math.max(r.y,Math.min(b.y,r.y+r.h));if((nx-b.x)**2+(ny-b.y)**2<(b.r-3)**2)return'pop'}
   for(const v of vents)if(v.up>.4&&hit(r,{x:v.x+6,y:v.y-62*v.up,w:v.w-12,h:62}))return'burn';
   for(const j of jets)if(j.up>.4&&hit(r,{x:j.x,y:j.y+3,w:j.w*j.up-14,h:22}))return'burn';
+  if(L.tide&&S.sea>0&&y+PH>GY-S.sea+12&&y<GY+20)return L.tide.lava?'burn':'drown';
   return y>GY+140+(L.low||0)?'fall':null;
 }
 function burst(x,y,how,k,you){
   if(how==='burn'){for(let i=0;i<9;i++)S.bits.push({x:x+Math.random()*22,y:y+Math.random()*24,vx:Math.random()*160-80,vy:-200-Math.random()*200,rock:1,l:.7});how='pop'}
-  S.bits.push({x,y,k,vx:how==='pop'?(Math.random()-.5)*420:(Math.random()-.5)*60,vy:how==='pop'?-480-Math.random()*200:how==='squash'?-120:60,r:0,vr:how==='drop'?0:(Math.random()-.5)*14,sq:how==='squash',wave:how==='drop'||how==='fall',you,l:1.6});
+  S.bits.push({x,y,k,vx:how==='pop'?(Math.random()-.5)*420:(Math.random()-.5)*60,vy:how==='pop'?-480-Math.random()*200:how==='squash'?-120:how==='drown'?-260:60,r:0,vr:how==='drop'||how==='drown'?0:(Math.random()-.5)*14,sq:how==='squash',wave:how==='drop'||how==='fall'||how==='drown',you,l:1.6});
   yelp(how);
   let any=0;for(const f of S.f)if(!f.in&&Math.abs(f.x-x)<150&&Math.abs(f.x-x)>14&&(f.k*7+S.bits.length)%3){f.gig=1;any=1}
   if(any)giggle();
@@ -202,7 +270,11 @@ function player(){
 }
 // you die: the next one in line becomes you
 function dieYou(how){
-  const plain=f=>!f.in&&!f.photo&&!f.sleeper,a=S.f.find(f=>plain(f)&&!f.burn)||S.f.find(plain)||S.f.find(f=>!f.in);
+  if(L.tide&&S.sea>0&&S.p.y+PH>GY-S.sea+12&&S.p.y<GY+20)S.f=S.f.filter(f=>{   // the flood takes everyone standing in it, not just you
+    if(f.in||f.cook&&L.tide.lava||f.safe>0||f.y+PH<=GY-S.sea+12||f.y>=GY+20)return true;
+    if(f.ring){f.ring=false;f.safe=2;return true}
+    burst(f.x,f.y,how,f.k);return false});
+  const plain=f=>!f.in&&!f.photo&&!f.sleeper&&!f.ring&&!f.cook,a=S.f.find(f=>plain(f)&&!f.burn&&!f.bag)||S.f.find(f=>plain(f)&&!f.burn)||S.f.find(plain)||S.f.find(f=>!f.in);
   burst(S.p.x,S.p.y,how,0,true);tone(300,70,.4,'sawtooth',.07);
   if(!a){S.over=true;return finish()}
   S.f.splice(S.f.indexOf(a),1);
@@ -213,7 +285,7 @@ function dieYou(how){
   for(const f of S.f)if(f.p>i){f.p=i;f.burn=0}
   S.inv=1.2;S.buf=0;S.msg={x:h.x,y:h.y,l:1.3};
 }
-const near=f=>vents.some(v=>v.p>1.9&&v.p<2.6&&Math.abs(v.x+28-f.x-11)<70)||jets.some(j=>j.p>2.3&&j.p<3&&!f.on&&Math.abs(j.y-f.y)<70)||crushers.some(c=>c.p>1.8&&c.p<2.42&&Math.abs(c.x+45-f.x-11)<75)||(f.gid&&(dyn[f.gid-1].t>.7||dyn[f.gid-1].br&&dyn[f.gid-1].p>2.7));
+const near=f=>L.tide&&S.tp>L.tide.dry-.9&&S.tp<L.tide.every-.7&&f.y+PH>GY-L.tide.up+12||S.balls.some(b=>b.big&&f.x>b.x&&f.x-b.x<170)||vents.some(v=>v.p>1.9&&v.p<2.6&&Math.abs(v.x+28-f.x-11)<70)||jets.some(j=>j.p>2.3&&j.p<3&&!f.on&&Math.abs(j.y-f.y)<70)||crushers.some(c=>c.p>1.8&&c.p<2.42&&Math.abs(c.x+45-f.x-11)<75)||(f.gid&&(dyn[f.gid-1].t>.7||dyn[f.gid-1].br&&dyn[f.gid-1].p>2.7));
 // the first thing you would stand on at this x, or null over a hole
 function under(x,feet){
   let y=null;
@@ -228,6 +300,7 @@ function under(x,feet){
 function roomy(h){
   if(!h.on||h.gid)return false;
   for(let d=0;d<=80;d+=16)if(under(h.x+PW/2-d,h.y+PH)===null)return false;
+  if(L.tide&&GY-hillAt(h.x+PW/2).y<L.tide.up)return false;
   if(L.hill&&(hillAt(h.x+PW/2).k<-.3||h.x>L.cliff-60&&h.x<L.cliff+20))return false;
   return![...crushers,...spikes,...vents].some(c=>h.x+PW>c.x&&h.x-75<c.x+c.w);
 }
@@ -269,38 +342,42 @@ function crowd(){
     f.x=h.x;f.y=h.y;f.on=h.on;f.umb=h.umb;f.gid=h.gid;f.gig-=DT;
     if(f.x>L.goal-20){f.in=true;tone(500+i*30,700+i*30,.08,'sine',.06);return true}
     const d=f.gid&&!dyn[f.gid-1].solid?'drop':deadly(f.x,f.y);
-    if(d==='burn'){if(!f.burn){f.burn=1.4;eek()}}
+    f.safe-=DT;
+    if(d&&f.ring&&d!=='fall'&&d!=='drop'){f.ring=false;f.safe=2;tone(900,120,.35,'sawtooth',.2,0,1200);S.bits.push({x:f.x,y:f.y,vx:-120,vy:-420,hoop:1,vr:9,l:1.4})}
+    if(d&&f.safe>0&&d!=='fall'&&d!=='drop'){}
+    else if(d==='burn'){if(!f.burn){f.burn=f.cook?4:1.4;f.cook?giggle():eek()}}
     else if(d){dead.push([f,d]);return false}
-    if(f.burn&&(f.burn-=DT)<=0){dead.push([f,'burn']);return false}
-    if((f.scared=near(f)||f.burn>0))eek();
+    if(f.burn&&(f.burn-=DT)<=0&&f.cook)f.burn=0;
+    if(f.burn&&f.burn<=0){dead.push([f,'burn']);return false}
+    if((f.scared=!f.cook&&(near(f)||f.burn>0)))eek();
     return true;
   });
   // fire jumps to anyone standing too close
   let you=false;
-  for(const f of S.f)if(f.burn&&f.burn<1.15&&!f.in){
-    for(const o of S.f)if(!o.burn&&!o.in&&Math.abs(o.x-f.x)<19&&Math.abs(o.y-f.y)<30){o.burn=1.4;tone(400,120,.2,'sawtooth',.08,0,900)}
+  for(const f of S.f)if(f.burn&&f.burn<(f.cook?3.75:1.15)&&!f.in){
+    for(const o of S.f)if(!o.burn&&!o.in&&!(o.safe>0)&&Math.abs(o.x-f.x)<19&&Math.abs(o.y-f.y)<30){if(o.ring){o.ring=false;o.safe=2;continue}o.burn=o.cook?4:1.4;tone(400,120,.2,'sawtooth',.08,0,900)}
     if(Math.abs(S.p.x-f.x)<19&&Math.abs(S.p.y-f.y)<30&&S.inv<=0&&!S.done)you=true;
   }
   for(const[f,d]of dead)burst(f.x,f.y,d,f.k);
   if(you)dieYou('burn');
 }
-const medal=n=>n===N?'Gold':n>=7?'Silver':n>=4?'Bronze':'';
-const save=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
+function save(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}}
 const show=(id,on)=>$(id).style.display=on?'':'none';
 function tripEnd(){
-  const n=S.f.length,had=trip.who,left=had.length-n,last=li===LEVELS.length-1,over=S.over||!n;
+  const n=S.f.length,had=trip.who,left=had.length-n,last=trip.at===TRIP.length-1,over=S.over||!n;
+  if(!over)checkIn(L,S.f.map(f=>f.k));show('row',false);
   trip.who=S.f.map(f=>f.k).sort((a,b)=>a-b);trip.t+=S.run;
   show('eb',false);show('mn',true);show('nx',!last&&!over);show('sh',false);
   if(over){
     $('et').textContent='End of the trip';$('ep').textContent=`Nobody made it past the ${L.name}. The hotel would like a word.`;save('followme-trip',null);
   }else if(!last){
-    trip.at=li+1;save('followme-trip',trip);
+    trip.at++;save('followme-trip',trip);
     const lost=k=>had.includes(k)&&!trip.who.includes(k),names=[lost(PHOTO)&&'the photographer (so no photo)',lost(SLEEPER)&&'the sleeper'].filter(Boolean);
     $('et').textContent=n===N?'All '+N+' still here':n+' still here';
-    $('ep').textContent=(left?left+' stayed behind for good.':'Nobody lost on this one.')+(names.length?' You lost '+names.join(' and ')+'.':'')+' Next stop: '+LEVELS[li+1].name+'.';
+    $('ep').textContent=(left?left+' stayed behind for good.':'Nobody lost on this one.')+(names.length?' You lost '+names.join(' and ')+'.':'')+' Next stop: '+LEVELS[TRIP[trip.at]].name+'.';
     $('nx').textContent='Next stop';
   }else{
-    const b=best.trip,rec=!b||n>b.n||(n===b.n&&trip.t<b.t);if(rec){best.trip={n,t:trip.t};save('followme-best4',best)}
+    const b=best.trip,rec=!b||n>b.n||(n===b.n&&trip.t<b.t);if(rec){best.trip={n,t:trip.t};save('followme-best5',best)}
     $('et').textContent=n===N?'Everybody made it!':trip.who.includes(PHOTO)?'What a holiday':'No photo';
     $('ep').textContent=trip.t.toFixed(0)+' seconds of holiday.'+(rec?' Your best trip yet.':' Best: '+b.n+' came home.')+(trip.who.includes(PHOTO)?'':' The photographer is no longer with us.');
     photo(trip.who);show('sh',!!shot);save('followme-trip',null);
@@ -349,13 +426,27 @@ async function send(){
 function finish(){
   S.fin=true;keys={};$('photo').classList.remove('on');$('sh').textContent='Send the photo';
   if(trip){tripEnd();setTimeout(()=>{if(S.fin&&playing)$('end').classList.add('on')},S.over?700:0);return}
-  show('eb',true);show('mn',true);show('sh',false);$('nx').textContent='Next level';$('mn').textContent='All levels';
-  const n=S.f.length,t=S.run,b=best[li];
-  const rec=!S.over&&n>0&&(!b||n>b.n||(n===b.n&&t<b.t));
-  if(rec){best[li]={n,t};try{localStorage.setItem('followme-best4',JSON.stringify(best))}catch{}}
+  show('eb',true);show('mn',true);show('sh',false);$('nx').textContent='Next level';
+  const n=S.over?0:S.f.length,t=S.run,b=best[L.id],before=guests(),shut=LEVELS.filter(l=>!isOpen(l));
+  const rec=n>0&&(!b||n>b.n||(n===b.n&&t<b.t));
+  if(rec){best[L.id]={n,t};save('followme-best5',best)}
+  const fresh=n?checkIn(L,S.f.map(f=>f.k)):[],now=guests(),left=N-rooms(L).length,opened=shut.filter(l=>isOpen(l)),next=LEVELS.find(l=>!isOpen(l));
+  show('row',n>0);S.fresh=fresh;S.finT=S.t;
   $('et').textContent=n===N?'All '+N+' saved!':n?n+' of '+N+' saved':'Nobody made it';
-  $('ep').textContent=n?[medal(n)?medal(n)+' medal.':'Save 4 for a medal.',t.toFixed(1)+' seconds.',rec?'New best!':'Best: '+b.n+' saved.'].join(' '):'Impressive, in a way.';
-  $('nx').style.display=n>=4&&li<LEVELS.length-1?'':'none';
+  const say=[];
+  if(!n)say.push('Impressive, in a way.');
+  else{
+    say.push(fresh.length?fresh.length+(fresh.length>1?' new guests':' new guest')+' in the hotel.':left?'No new guests this time.':'This floor is full.');
+    if(fresh.length&&!left)say.push('This floor is full!');
+    if(left)say.push(left+' still missing.');
+    say.push(t.toFixed(1)+' seconds'+(rec&&b?', your best run yet.':'.'));
+  }
+  if(before<LEVELS.length*N&&now===LEVELS.length*N)say.push('The hotel is full. All '+now+'. Incredible.');
+  else if(opened.length)say.push(opened.map(l=>l.name).join(' and ')+(opened.length>1?' are':' is')+' open!');
+  else if(next)say.push(next.need-now+' more to open '+next.name+'.');
+  $('ep').textContent=say.join(' ');
+  $('eb').textContent=n&&left?'Go back for '+(left>1?'the other '+left:'the last one'):'Again';
+  const nx=LEVELS[li+1];show('nx',!!nx&&isOpen(nx));$('mn').textContent='The hotel';
   setTimeout(()=>{if(S.fin&&playing)$('end').classList.add('on')},S.over?700:0);
 }
 function step(){
@@ -381,7 +472,7 @@ const inky=new Image();inky.src='ink.png';
 const IW=204,IH=190,IA=90;     // one drawing in the sheet, and where the middle of the body is
 function guy(x,y,o){
   if(!inky.complete||!inky.naturalWidth)return;
-  const{on,you,ph=0,rot=0,sq,scared,gig,k=0,photo,flash,wave,sleeper,umb,burn}=o,nap=o.nap&&!sq&&!rot&&!wave;
+  const{on,you,ph=0,rot=0,sq,scared,gig,k=0,photo,flash,wave,sleeper,umb,burn,ring,cook,bag}=o,nap=o.nap&&!sq&&!rot&&!wave;
   const panic=!nap&&(sq||rot||scared),z=.327*(you?1.08:.92+(k*7%5)*.05);
   g.save();g.translate(x+PW/2,y+PH+1);
   if(sq)g.scale(1.6,.3);
@@ -424,9 +515,16 @@ function guy(x,y,o){
   if(nap){g.fillStyle='#000';g.strokeStyle='#fff';g.lineWidth=4;g.textAlign='center';for(let i=0;i<3;i++){const u=(S.t*.45+i/3)%1;g.globalAlpha=Math.min(1,(1-u)*3);g.font=`700 ${12+u*13}px "Trebuchet MS",Verdana,sans-serif`;const X=16+u*20+Math.sin(u*7)*4,Y=-52-u*48;g.strokeText('z',X,Y);g.fillText('z',X,Y)}g.globalAlpha=1}
   if(you){const f=Math.sin(S.t*8)*2.5;g.strokeStyle='#fff';g.lineWidth=8;g.lineJoin=g.lineCap='round';g.beginPath();g.moveTo(26,-42);g.lineTo(26,-90);g.lineTo(62,-77+f);g.lineTo(26,-63);g.stroke();
     g.fillStyle=g.strokeStyle='#000';g.lineWidth=3.6;g.lineJoin=g.lineCap='round';g.beginPath();g.moveTo(26,-56);g.lineTo(26,-90);g.stroke();g.beginPath();g.moveTo(26,-90);g.lineTo(62,-77+f);g.lineTo(26,-63);g.closePath();g.fill();g.stroke()}
+  if(ring)hoop(3,-15,1);
+  if(cook){g.save();g.translate(24,-22);g.rotate(calm?-.5:-.5+Math.sin(S.t*2.4)*.08);g.strokeStyle='#fff';g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(-6,0);g.lineTo(26,0);g.stroke();g.strokeStyle='#000';g.lineWidth=2.6;g.stroke();g.fillStyle='#fff';g.lineWidth=2.4;g.beginPath();g.roundRect(20,-7,16,14,5);g.fill();g.stroke();g.restore()}
+  if(bag){g.save();g.translate(sleeper?-14:-3,sleeper?-62:-51);g.rotate(calm?0:Math.sin(S.t*5+k)*.08);g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2.6;g.beginPath();g.arc(0,-15,4.5,Math.PI,0);g.stroke();g.beginPath();g.roundRect(-11,-15,22,16,3);g.fill();g.stroke();g.fillStyle='#000';g.fillRect(-6,-15,3,16);g.fillRect(4,-15,3,16);g.restore()}
   if(photo){g.strokeStyle='#fff';g.lineWidth=2;g.fillStyle='#000';g.beginPath();g.roundRect(8,-24,18,14,3);g.fill();g.stroke();g.beginPath();g.arc(25,-17,5.4,0,7);g.fill();g.stroke();
     if(flash){g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2.5;g.beginPath();for(let i=0;i<16;i++){const r=i%2?9:25;g.lineTo(40+Math.cos(i*.3927)*r,-19+Math.sin(i*.3927)*r)}g.closePath();g.fill();g.stroke()}}
   g.restore();
+}
+function hoop(x,y,z){ // rubber ring
+  g.save();g.translate(x,y);g.scale(z,z);g.lineCap='butt';g.strokeStyle='#000';g.lineWidth=13;g.beginPath();g.ellipse(0,0,21,7,0,0,7);g.stroke();g.strokeStyle='#fff';g.lineWidth=8;g.stroke();
+  g.strokeStyle='#000';g.setLineDash([9,9]);g.stroke();g.setLineDash([]);g.restore();
 }
 // ---------- the black and white world: thin lines behind, solid black where you stand or die ----------
 const rnd=n=>{const v=Math.sin(n*127.1)*43758.5;return v-Math.floor(v)};
@@ -434,13 +532,13 @@ const rnd=n=>{const v=Math.sin(n*127.1)*43758.5;return v-Math.floor(v)};
 const pic=f=>{const i=new Image();i.src=f;return i};
 const SCENES=[['coast.webp',628],['ruins.webp',560],['ski.webp',560]].map(([f,row])=>({i:pic(f),row}));
 function paper(c,VH){
-  const base=oy+GY-S.cy*.25,P=SCENES[li];
+  const base=oy+GY-S.cy*.25,P=SCENES[L.place];
   if(!P)return volcano(c,VH);
   if(P.i.complete&&P.i.naturalWidth){
     const z=.64,w=P.i.naturalWidth*z,h=P.i.naturalHeight*z,off=((c+300)*.28%w+w)%w;
     for(let x=-off;x<VW;x+=w)g.drawImage(P.i,x,base-P.row*z,w+.6,h);
   }
-  if(li===2&&!calm){g.fillStyle='#fff';g.strokeStyle='#999';g.lineWidth=1.4;for(let i=0;i<22;i++){const y=(rnd(i)*VH+S.t*(26+i%4*9))%base,x=((rnd(i+50)*VW-c*.6+Math.sin(S.t+i)*12)%VW+VW)%VW;g.beginPath();g.arc(x,y,2.6,0,7);g.fill();g.stroke()}}
+  if(L.place===2&&!calm){g.fillStyle='#fff';g.strokeStyle='#999';g.lineWidth=1.4;for(let i=0;i<22;i++){const y=(rnd(i)*VH+S.t*(26+i%4*9))%base,x=((rnd(i+50)*VW-c*.6+Math.sin(S.t+i)*12)%VW+VW)%VW;g.beginPath();g.arc(x,y,2.6,0,7);g.fill();g.stroke()}}
 }
 // plain shapes until there is a drawing
 function volcano(c,VH){
@@ -457,12 +555,12 @@ function flame(x,y,w,h,n){ // black outside, white heart
 const smash=pic('smash.png'),SW=256,SH=451,POLE=[[30,205],[5,215],[40,150]];
 function smasher(k,sh){
   if(!smash.complete||!smash.naturalWidth){g.fillStyle=INK;g.fillRect(k.x,k.b-62,k.w,62);return}
-  const z=(k.w+2)/SW,[a,b]=POLE[li],x=k.x-1+sh,n=(b-a)*z;
-  g.drawImage(smash,li*SW,a,SW,SH-a,x,k.b-(SH-a)*z,SW*z,(SH-a)*z);
+  const z=(k.w+2)/SW,[a,b]=POLE[L.place],x=k.x-1+sh,n=(b-a)*z;
+  g.drawImage(smash,L.place*SW,a,SW,SH-a,x,k.b-(SH-a)*z,SW*z,(SH-a)*z);
   let y=k.b-(SH-a)*z;
   for(let i=0;y>S.cy-oy-n&&i<40;i++){          // every second piece is flipped, so the joints match
     g.save();g.translate(x,y+.4);if(i%2)g.translate(0,-n);else g.scale(1,-1);
-    g.drawImage(smash,li*SW,a,SW,b-a,0,0,SW*z,n+.4);g.restore();y-=n;
+    g.drawImage(smash,L.place*SW,a,SW,b-a,0,0,SW*z,n+.4);g.restore();y-=n;
   }
 }
 // spikes, ball and girder share one sheet
@@ -490,6 +588,7 @@ function draw(){
   if(!props.naturalWidth||!end.naturalWidth){g.restore();return}
   g.textAlign='center';g.fillStyle=INK;
   for(let[x,t,dy=0]of L.hints){t=mouse&&KEYHINT[t]||t;g.font='700 21px "Trebuchet MS",Verdana,sans-serif';g.strokeStyle='#fff';g.lineWidth=7;g.lineJoin='round';const y=floorY(x)-225+dy;g.strokeText(t,x,y);g.fillStyle=INK;text(t,x,y,21)}
+  if(S.late){const t=S.late>1?`The ${S.late} with suitcases need a room`:'The one with the suitcase needs a room',y=floorY(60)-150;g.font='700 19px "Trebuchet MS",Verdana,sans-serif';g.strokeStyle='#fff';g.lineWidth=7;g.strokeText(t,14,y);g.fillStyle=INK;g.fillText(t,14,y)}
   g.drawImage(end,0,0,346,420,L.goal+11-68,floorY(L.goal)-169,140,170);
   for(const s of spikes){const h=5+27*s.up+(s.p>1.8&&s.p<2.3?4:0);g.drawImage(props,0,50,400,162,s.x,s.y-h,s.w,s.w*.405)}   // the ground hides the rest
   for(const v of vents){
@@ -508,11 +607,18 @@ function draw(){
     const e=Math.max(0,Math.min(1,(x-L.goal+50)/44));if(!e)return guy(x,y,o);
     const q=1-.4*e,X=x+PW/2,Y=y+PH;g.save();g.globalAlpha=1-e*e*.9;g.translate(X,Y);g.scale(q,q);g.translate(-X,-Y);guy(x,y,o);g.restore()};
   // first in line first, so every face stays visible
-  for(const f of[...S.f].sort((a,b)=>(a.nap>0)-(b.nap>0))){if(!f.in)into(f.x+f.ox*.4,f.y,{tilt:tilt(f.x,f.on)+(sliding&&f.moving&&onIce(f.x,f.on)?-.26:0)+(f.lunge>0?Math.sin(f.lunge/.28*Math.PI)*.4:0),umb:f.umb,burn:f.burn>0,bump:f.bump,sleeper:f.sleeper,nap:f.nap>0,on:f.on&&f.moving&&!(sliding&&onIce(f.x,f.on)),air:!f.on,ph:f.p*.16+f.k,k:f.k,scared:f.scared,gig:f.gig>0,photo:f.photo,flash:f.stop>.85})}
+  for(const f of[...S.f].sort((a,b)=>(a.nap>0)-(b.nap>0))){if(!f.in)into(f.x+f.ox*.4,f.y,{tilt:tilt(f.x,f.on)+(sliding&&f.moving&&onIce(f.x,f.on)?-.26:0)+(f.lunge>0?Math.sin(f.lunge/.28*Math.PI)*.4:0),umb:f.umb,burn:f.burn>0,bump:f.bump,sleeper:f.sleeper,nap:f.nap>0,on:f.on&&f.moving&&!(sliding&&onIce(f.x,f.on)),air:!f.on,ph:f.p*.16+f.k,k:f.k,scared:f.scared,gig:f.gig>0,photo:f.photo,flash:f.stop>.85,ring:f.ring,cook:f.cook,bag:f.bag})}
   if(!S.over&&!S.done&&(S.inv<=0||Math.floor(S.t*14)%2))into(S.p.x,S.p.y,{tilt:tilt(S.p.x,S.p.on)+(S.hitT>0?Math.sin(S.hitT/.3*Math.PI)*.42:sliding?-.3:spin?.16:0),umb:S.p.umb,on:S.p.on&&(S.p.vx>10||spin)&&!sliding,air:!S.p.on,you:1,ph:S.p.on&&(S.p.vx>10||spin)?S.t*(spin?38:19):0});
   if((sliding||spin)&&!S.over)skid(S.p.x,S.p.y,sliding?1:1.5);
   if(sliding)for(const f of S.f)if(f.moving&&!f.in&&onIce(f.x,f.on)&&f.k%2)skid(f.x,f.y,.8);
   if(S.bonk){const b=S.bonk,q=1-b.l/.22;g.strokeStyle=INK;g.lineWidth=4;g.lineCap='round';g.beginPath();for(const a of[-2.5,-2,-1.57,-1.1,-.6]){g.moveTo(b.x+Math.cos(a)*(14+q*10),b.y-8+Math.sin(a)*(14+q*10));g.lineTo(b.x+Math.cos(a)*(28+q*18),b.y-8+Math.sin(a)*(28+q*18))}g.stroke()}
+  if(L.tide&&S.sea>-24){
+    const y=GY-S.sea,X0=Math.floor((c-20)/36)*36,lava=L.tide.lava,w=(x,q)=>calm?0:Math.sin(x*.045+S.t*2.6+q)*4;
+    g.beginPath();g.moveTo(X0,GY+60);for(let x=X0;x<c+VW+40;x+=12)g.lineTo(x,y+w(x,0));g.lineTo(c+VW+40,GY+60);g.closePath();
+    g.globalAlpha=lava?1:.86;g.fillStyle=lava?INK:'#fff';g.fill();g.globalAlpha=1;g.strokeStyle=INK;g.lineWidth=4;g.lineJoin='round';g.stroke();
+    g.strokeStyle=lava?'#fff':INK;g.lineWidth=2.2;for(let r=0;r<3;r++)for(let x=X0+r*24;x<c+VW+40;x+=84){const Y=y+13+r*14+w(x,r);g.beginPath();g.moveTo(x,Y);g.quadraticCurveTo(x+11,Y-7,x+22,Y);g.quadraticCurveTo(x+33,Y+6,x+42,Y);g.stroke()}
+    if(lava)for(let x=X0-X0%108;x<c+VW+40;x+=108)if(GY-S.sea<floorY(x)-6)flame(x,y+w(x,0)+4,20,26,x);
+  }
   if(L.hill){
     const P=L.hill,top=S.cy-oy;g.save();g.beginPath();g.moveTo(-4000,GY+2500);g.lineTo(-4000,GY-P[0][1]);for(const[x,h]of P)g.lineTo(x,GY-h);g.lineTo(9000,GY-P[P.length-1][1]);g.lineTo(9000,GY+2500);g.closePath();g.fillStyle=INK;g.fill();
     if(specks.naturalWidth){g.clip();const w=2172*.6,h=360;for(let y=Math.floor(top/h)*h;y<top+VH;y+=h)for(let x=Math.floor((c-20)/w)*w;x<c+VW;x+=w)g.drawImage(specks,0,0,2172,600,x+(y/h%2)*0,y,w,h)}
@@ -542,8 +648,9 @@ function draw(){
     if(t.t>=0){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(t.x+24,y+1);g.lineTo(t.x+31,y+8);g.lineTo(t.x+26,y+17);g.moveTo(t.x+31,y+8);g.lineTo(t.x+43,y+6);g.lineTo(t.x+47,y+17);g.stroke();g.strokeStyle=INK;g.lineWidth=3}
   }
   if(L.balls){g.fillStyle=INK;{const y=floorY(L.balls.x)-330;g.fillRect(L.balls.x-28,y-1700,56,1700)}
-    for(const b of S.balls){g.save();g.translate(b.x,b.y);g.rotate(b.x/b.r);g.drawImage(props,410,50,160,160,-b.r,-b.r,b.r*2,b.r*2);g.restore()}}
-  for(const b of S.bits)if(b.rock){g.fillStyle=INK;g.fillRect(b.x,b.y,9,9)}else guy(b.x,b.y,{you:b.you,k:b.k,rot:b.r,sq:b.sq,wave:b.wave});
+    for(const b of S.balls){g.save();g.translate(b.x,b.y);g.rotate(b.x/b.r);if(L.place===2){g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.arc(0,0,b.r-1,0,7);g.fill();g.stroke();g.lineWidth=2;for(const a of[.4,2.4,4.4]){g.beginPath();g.arc(0,0,b.r*.55,a,a+1);g.stroke()}}else g.drawImage(props,410,50,160,160,-b.r,-b.r,b.r*2,b.r*2);g.restore()}}
+  for(const b of S.balls)if(b.big){g.save();g.translate(b.x,b.y);g.rotate(b.x/b.r);g.drawImage(props,410,50,160,160,-b.r,-b.r,b.r*2,b.r*2);g.restore()}
+  for(const b of S.bits)if(b.rock){g.fillStyle=INK;g.fillRect(b.x,b.y,9,9)}else if(b.hoop)hoop(b.x,b.y,1);else guy(b.x,b.y,{you:b.you,k:b.k,rot:b.r,sq:b.sq,wave:b.wave});
   if(S.msg){g.fillStyle=INK;text('You are the next one now',S.msg.x,S.msg.y-108-(1.3-S.msg.l)*20,20)}
   g.restore();
   // counter
@@ -551,6 +658,38 @@ function draw(){
   g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=2.5;g.beginPath();g.roundRect(6,8,136,54,12);g.fill();g.stroke();
   for(let i=0;i<N;i++){g.fillStyle=i<S.f.length?'#000':'transparent';g.strokeStyle=INK;g.lineWidth=1.5;g.beginPath();g.arc(22+(i%10)*st,24+Math.floor(i/10)*st,r,0,7);g.fill();g.stroke()}
   g.fillStyle=INK;g.textAlign='left';text(S.f.length+' alive   '+S.run.toFixed(1)+' s',17,52,16);
+}
+
+// ---------- hotel windows ----------
+function floorRow(el,l,fresh=[],age=9){
+  const w=el.clientWidth,h=el.clientHeight;if(!w||!inky.naturalWidth)return;
+  const d=Math.min(2.5,devicePixelRatio||1);if(el.width!==Math.round(w*d)){el.width=Math.round(w*d);el.height=Math.round(h*d)}
+  const old=g,has=rooms(l),q=LEVELS.indexOf(l),cw=w/N;g=el.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+  for(let k=0;k<N;k++){
+    const x=k*cw+1.5,W2=cw-3,H2=h-3,i=fresh.indexOf(k),pop=i<0?1:Math.max(0,Math.min(1,(age-.5-i*.16)*5)),lit=has.includes(k)&&pop>0;
+    g.save();g.beginPath();g.roundRect(x,1.5,W2,H2,[9,9,2,2]);g.fillStyle=lit?'#fff':'#000';g.fill();
+    if(lit){
+      g.save();g.clip();
+      const u=S.t/2.8+k*1.73+q*2.31,m=Math.floor(u)%8,v=u%1,z=.56,o={k,sleeper:k===l.sleeper,photo:k===l.photo,ring:k===l.ring,cook:k===l.cook};let dx=0,dy=0;
+      if(o.sleeper)o.nap=1;
+      else if(calm||i>=0);
+      else if(m===1)o.gig=1;
+      else if(m===3)dy=Math.sin(v*Math.PI)**.5*34;                         // hides under the window
+      else if(m===4)o.scared=1;
+      else if(m===5){dx=(v-.5)*2;dx=dx<0?-(1+dx)*40*(v<.5?1:0):(1-dx)*40;o.on=1;o.ph=S.t*16}   // out on one side, back on the other
+      else if(m===6)o.flip=1;                                                // hangs from the ceiling
+      if(o.photo&&m===2&&v<.12)o.flash=1;if(o.cook&&m===2)o.burn=1;
+      g.translate(x+W2/2-1+dx,o.flip?0:H2+7+dy+(1-pop)*30);g.scale(z,o.flip?-z:z);guy(-PW/2,-PH-(o.flip?-9:0),o);g.restore();
+    }
+    g.strokeStyle='#000';g.lineWidth=2.4;g.beginPath();g.roundRect(x,1.5,W2,H2,[9,9,2,2]);g.stroke();g.restore();
+  }
+  g=old;
+}
+let tick=0;
+function windows(){
+  if(tick++%2)return;
+  if(!playing)for(const el of document.querySelectorAll('.fl canvas'))floorRow(el,LEVELS[el.dataset.f]);
+  else if(S.fin&&!trip)floorRow($('row'),L,S.fresh,S.t-S.finT);
 }
 
 // ---------- one thumb: hold = run, let go = stop, flick up = jump ----------
@@ -589,24 +728,30 @@ addEventListener('blur',()=>{keys={};thumb=null});
 function menu(){
   playing=false;trip=null;reset(0);$('again').textContent='Restart';
   let on=null;try{on=JSON.parse(localStorage.getItem('followme-trip'))}catch{}
-  const ok=on&&Array.isArray(on.who)&&on.who.length&&LEVELS[on.at];
-  $('lv').innerHTML=LEVELS.map((l,i)=>`<button data-i="${i}"><span>${l.name}</span><span>${best[i]?(+best[i].n||0)+' saved'+(medal(best[i].n)?', '+medal(best[i].n).toLowerCase():''):l.mood}</span></button>`).join('')+`<button class="alt" data-i="trip"><span>The Full Trip</span><span>${ok?LEVELS[on.at].name+' next, '+on.who.length+' left':best.trip?(+best.trip.n||0)+' came home':'Same '+N+', all levels'}</span></button>`;
+  const ok=on&&Array.isArray(on.who)&&on.who.length&&LEVELS[TRIP[on.at]];
+  const n=guests(),shown=LEVELS.filter(l=>isOpen(l,n)),next=LEVELS.find(l=>!isOpen(l,n)),far=isOpen(LEVELS[TRIP[3]],n);
+  const row=(l,shut)=>{const i=LEVELS.indexOf(l),r=rooms(l).length;return shut?`<button class="fl shut" disabled><span>${l.name}</span><span>${l.need-n} more to open</span></button>`:
+    `<button class="fl" data-i="${i}"><span>${l.name}</span><span>${r===N?'Full':r?N-r+' missing':l.mood}</span><canvas data-f="${i}"></canvas></button>`};
+  // the first level is the ground floor, and the hotel grows upwards
+  $('lv').innerHTML=`<div id="roof"><b>HOTEL</b><span>${n===LEVELS.length*N?'No vacancy!':n+' of '+LEVELS.length*N+' guests'}</span></div>`+(next?row(next,1):'')+shown.reverse().map(l=>row(l)).join('')+
+    `<button class="alt trip" data-i="trip"${far||ok?'':' disabled'}><span>The Full Trip</span><span>${ok?LEVELS[TRIP[on.at]].name+' next, '+on.who.length+' left':best.trip?(+best.trip.n||0)+' came home':far?'Same '+N+', 4 stops':'Opens with the Volcano'}</span></button>`;
+  document.querySelectorAll('#menu p').forEach(e=>e.hidden=n>=20);
   $('menu').classList.add('on');
 }
 const play=i=>{wake();playing=true;thumb=null;document.activeElement?.blur();$('menu').classList.remove('on');reset(i)};
 function travel(){
   let on=null;try{on=JSON.parse(localStorage.getItem('followme-trip'))}catch{}
-  const ok=on&&Array.isArray(on.who)&&on.who.length&&LEVELS[on.at];
+  const ok=on&&Array.isArray(on.who)&&on.who.length&&LEVELS[TRIP[on.at]];
   trip=ok?{at:on.at,who:on.who.filter(k=>k>=0&&k<N),t:+on.t||0}:{at:0,who:Array.from({length:N},(_,k)=>k),t:0};
-  save('followme-trip',trip);$('again').textContent='Quit trip';play(trip.at);
+  save('followme-trip',trip);$('again').textContent='Quit trip';play(TRIP[trip.at]);
 }
-$('lv').onclick=e=>{const b=e.target.closest('button');if(b)b.dataset.i==='trip'?travel():play(+b.dataset.i)};
+$('lv').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)b.dataset.i==='trip'?travel():play(+b.dataset.i)};
 let sure=0;
 $('again').onclick=()=>{if(!playing)return;if(!trip)return play(li);
   if(S.fin)return menu();if(Date.now()-sure<2500){save('followme-trip',null);return menu()}   // quitting takes two taps, a trip is long
   sure=Date.now();$('again').textContent='Really?';setTimeout(()=>{if(trip&&playing)$('again').textContent='Quit trip'},2500)};
 $('sh').onclick=send;
-$('eb').onclick=()=>play(li);$('nx').onclick=()=>play(trip?trip.at:li+1);$('mn').onclick=menu;
+$('eb').onclick=()=>play(li);$('nx').onclick=()=>play(trip?TRIP[trip.at]:li+1);$('mn').onclick=menu;
 $('mute').onclick=e=>{wake();muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on';e.currentTarget.blur()};
 
 // ---------- loop ----------
@@ -615,9 +760,9 @@ let last=0,acc=0;
 function frame(n){
   acc+=Math.min(.1,(n-last)/1000||0);last=n;
   if(!window.__hold)while(acc>=DT){step();acc-=DT}
-  draw();requestAnimationFrame(frame);
+  draw();windows();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__game={get trip(){return trip},travel,get S(){return S},get L(){return L},get h(){return{vents,jets,crushers,spikes,bridges,tiles}},step,draw,play,jump,run:v=>keys.run=v};
+window.__game={LEVELS,get hotel(){return hotel},rooms,guests,windows,get trip(){return trip},travel,get S(){return S},get L(){return L},get h(){return{vents,jets,crushers,spikes,bridges,tiles}},step,draw,play,jump,run:v=>keys.run=v};
 }
 </script></body></html>
