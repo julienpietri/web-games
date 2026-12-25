@@ -136,6 +136,7 @@ try{
   }
 }catch{}
 const rooms=l=>hotel[l.id]||[], guests=()=>LEVELS.reduce((n,l)=>n+rooms(l).length,0);
+const star=l=>best[l.id]?.n===N, stars=()=>LEVELS.filter(star).length;   // a star: all 10 saved in one run
 const isOpen=(l,n=guests())=>n>=l.need||rooms(l).length>0||!!hotel.old&&TRIP.includes(LEVELS.indexOf(l));
 function checkIn(l,who){const had=rooms(l),fresh=who.filter(k=>!had.includes(k));if(fresh.length){hotel[l.id]=[...had,...fresh];save('followme-hotel',hotel)}return fresh}
 
@@ -156,7 +157,7 @@ function reset(i=li){
      hist:[],f:[],s:1,balls:[],bt:L.balls?.first||.5,bits:[],cam:-300,cy:0,tail:0,shoved:0,wait:.25,hitT:0,bonk:null,msg:null};
   for(let k=0;k<HZ*3;k++)S.hist.push({x:60-(HZ*3-k)*1.4,y:y0,on:1,gid:0});
   const home=trip?[]:rooms(L),all=Array.from({length:N},(_,k)=>k),late=home.length&&home.length<N;
-  const who=trip?trip.who:[...all.filter(k=>!home.includes(k)),...all.filter(k=>home.includes(k))];   // the ones still missing walk right behind you
+  const who=trip?trip.who:[...all.filter(k=>home.includes(k)),...all.filter(k=>!home.includes(k))];   // the ones still missing walk at the back, where it's dangerous
   S.late=late?N-home.length:0;
   who.forEach((k,i)=>S.f.push({p:S.hist.length-1-(LEAD+GAP*i)*HZ,ox:((k*7)%11-5)*1.5,x:-999,y:y0,k,bag:late&&!home.includes(k),ring:!trip&&k===L.ring,cook:!trip&&k===L.cook,safe:0,gig:0,photo:k===(trip?PHOTO:L.photo),sleeper:k===(trip?SLEEPER:L.sleeper),nap:0,idle:0,awake:0,pt:3,stop:0}));
   keys={};$('end').classList.remove('on');
@@ -432,7 +433,7 @@ function finish(){
   S.fin=true;keys={};$('photo').classList.remove('on');$('sh').textContent='Send the photo';
   if(trip){tripEnd();setTimeout(()=>{if(S.fin&&playing)$('end').classList.add('on')},S.over?700:0);return}
   show('eb',true);show('mn',true);show('sh',false);$('nx').textContent='Next level';
-  const n=S.over?0:S.f.length,t=S.run,b=best[L.id],before=guests(),shut=LEVELS.filter(l=>!isOpen(l));
+  const n=S.over?0:S.f.length,t=S.run,b=best[L.id],had=star(L),before=guests(),shut=LEVELS.filter(l=>!isOpen(l));
   const rec=n>0&&(!b||n>b.n||(n===b.n&&t<b.t));
   if(rec){best[L.id]={n,t};save('followme-best5',best)}
   const fresh=n?checkIn(L,S.f.map(f=>f.k)):[],now=guests(),left=N-rooms(L).length,opened=shut.filter(l=>isOpen(l)),next=LEVELS.find(l=>!isOpen(l));
@@ -441,8 +442,9 @@ function finish(){
   const say=[];
   if(!n)say.push('Impressive, in a way.');
   else{
-    say.push(fresh.length?fresh.length+(fresh.length>1?' new guests':' new guest')+' in the hotel.':left?'No new guests this time.':'This floor is full.');
-    if(fresh.length&&!left)say.push('This floor is full!');
+    say.push(fresh.length?fresh.length+(fresh.length>1?' new guests':' new guest')+' in the hotel.':left?'No new guests this time.':'This floor was already full.');
+    if(fresh.length&&!left)say.push(n<N?'The other '+(N-n>1?N-n+' already had rooms':'one already had a room')+' from before, so this floor is full!':'This floor is full!');
+    if(n===N&&!had)say.push('All '+N+' in one run: you get the star ★.');else if(!left&&!star(L))say.push('Save all '+N+' in one run for the star ★.');
     if(left)say.push(left+' still missing.');
     say.push(t.toFixed(1)+' seconds'+(rec&&b?', your best run yet.':'.'));
   }
@@ -450,7 +452,7 @@ function finish(){
   else if(opened.length)say.push(opened.map(l=>l.name).join(' and ')+(opened.length>1?' are':' is')+' open!');
   else if(next)say.push(next.need-now+' more to open '+next.name+'.');
   $('ep').textContent=say.join(' ');
-  $('eb').textContent=n&&left?'Go back for '+(left>1?'the other '+left:'the last one'):'Again';
+  $('eb').textContent=n&&left?'Go back for '+(left>1?'the other '+left:'the last one'):n&&!star(L)?'Try for the star ★':'Again';
   const nx=LEVELS[li+1],full=now===LEVELS.length*N&&before<now;S.up=full;show('nx',full||!!nx&&isOpen(nx));if(full)$('nx').textContent='Go up to the roof';$('mn').textContent='The hotel';
   setTimeout(()=>{if(S.fin&&playing)$('end').classList.add('on')},S.over?700:0);
 }
@@ -585,7 +587,7 @@ function text(t,x,y,px){g.font=`700 ${px}px "Trebuchet MS",Verdana,sans-serif`;g
 function draw(){
   g.save();g.fillStyle='#fff';g.fillRect(0,0,W,H);g.scale(sc,sc);
   // you stand at this part of the screen. In a chase the camera slides back, just enough to show the ball
-  const eye0=L.eye||(L.hill?.5:.6),eye1=S.balls.some(b=>b.big)?Math.max(eye0,Math.min(.78,476/VW)):eye0;S.eye=(S.eye??eye0)+(eye1-(S.eye??eye0))*.04;
+  const eye0=Math.max(L.eye||(L.hill?.5:.6),S.late?.52:0),eye1=S.balls.some(b=>b.big)?Math.max(eye0,Math.min(.78,476/VW)):eye0;S.eye=(S.eye??eye0)+(eye1-(S.eye??eye0))*.04;
   const want=S.p.x-VW*S.eye;S.cam+=(want-S.cam)*(Math.abs(want-S.cam)>1500?1:.12);
   const c=S.cam,VH=H/sc;
   if(L.hill){ // the camera climbs with you, and looks down before a cliff
@@ -735,7 +737,7 @@ function hopAll(){
 function partyDraw(dt){
   const P=party;P.t+=dt;const t=P.t,b=Math.floor(t/.21);
   if(b!==P.beat){P.beat=b;const f=TUNE[b%16];if(f)tone(f,f*.99,.15,'square',.028);if(b%2===0)tone(BASS[Math.floor(b/4)%4]*(b%4?1.5:1),60,.16,'triangle',.12)}
-  const V=Math.max(470,Math.min(1000,620*W/H)),z=W/V,h=H/z,cx=V/2,roof=h*.66;
+  const V=Math.max(470,740*W/H),z=W/V,h=H/z,cx=V/2,roof=h*.66;
   g.save();g.scale(z,z);g.fillStyle='#fff';g.fillRect(0,0,V,h);g.lineCap=g.lineJoin='round';
   // fireworks
   for(let i=0;i<5;i++){
@@ -817,7 +819,7 @@ function menu(){
   idle();words(true);
   let on=null;try{on=JSON.parse(localStorage.getItem('followme-trip'))}catch{}
   const ok=on&&Array.isArray(on.who)&&on.who.length&&LEVELS[TRIP[on.at]],n=guests(),all=LEVELS.length*N;
-  $('lv').innerHTML=`<button class="mode" data-i="hotel"><canvas data-m="hotel"></canvas><b>The Hotel</b><small>${LEVELS.length} levels, one at a time. Save everyone and fill the rooms.</small><i>${n===all?'No vacancy!':n+' of '+all+' guests'}</i></button>`+
+  $('lv').innerHTML=`<button class="mode" data-i="hotel"><canvas data-m="hotel"></canvas><b>The Hotel</b><small>${LEVELS.length} levels, one at a time. Save everyone and fill the rooms.</small><i>${n===all?'No vacancy!':n+' of '+all+' guests'}${stars()?' &nbsp; ★ '+stars()+' of '+LEVELS.length:''}</i></button>`+
     `<button class="mode" data-i="trip"><canvas data-m="trip"></canvas><b>The Full Trip</b><small>${TRIP.length} levels in a row, same ${N} creatures. Lose one and he's gone.</small><i>${ok?'Waiting for you: '+LEVELS[TRIP[on.at]].name+', '+on.who.length+' left':best.trip?'Best: '+(+best.trip.n||0)+' came home':'Harder'}</i></button>`;
   $('menu').classList.add('on');
 }
@@ -826,11 +828,11 @@ function lobby(){
   idle();words(false);
   const n=guests(),shown=LEVELS.filter(l=>isOpen(l,n)),next=LEVELS.find(l=>!isOpen(l,n));
   const row=(l,shut)=>{const i=LEVELS.indexOf(l),r=rooms(l).length;return shut?`<button class="fl shut" disabled><span>${l.name}</span><span>${l.need-n} more to open</span></button>`:
-    `<button class="fl" data-i="${i}"><span>${l.name}</span><span>${r===N?'Full':r+' of '+N+' saved'}</span><canvas data-f="${i}"></canvas></button>`};
+    `<button class="fl" data-i="${i}"><span>${l.name}</span><span>${r===N?star(l)?'Full ★':'Full':r+' of '+N+' saved'}</span><canvas data-f="${i}"></canvas></button>`};
   // the big button: a level you haven't saved anyone on yet, or else the first one with someone missing
-  const go=shown.find(l=>!rooms(l).length)||shown.find(l=>rooms(l).length<N),all=LEVELS.length*N;
+  const go=shown.find(l=>!rooms(l).length)||shown.find(l=>rooms(l).length<N)||shown.find(l=>!star(l)),all=LEVELS.length*N;
   // the first level is the ground floor, and the hotel grows upwards
-  $('lv').innerHTML=`<div class="bar"><button class="alt back" data-i="menu">Back</button>${go?`<button class="go" data-i="${LEVELS.indexOf(go)}">Play ${go.name}</button>`:''}</div>`+`<div id="roof"><b>HOTEL</b><span>${n===all?'No vacancy!':n+' of '+all+' guests'}</span>${n===all?'':'<small>Everyone you save gets a room for good. More guests open more levels.</small>'}</div>`+(next?row(next,1):`<button class="fl shut" data-i="party"${n<LEVELS.length*N?' disabled':''}><span>The roof</span><span>${n<LEVELS.length*N?LEVELS.length*N-n+' more to open':'Go to the party'}</span></button>`)+shown.reverse().map(l=>row(l)).join('');
+  $('lv').innerHTML=`<div class="bar"><button class="alt back" data-i="menu">Back</button>${go?`<button class="go" data-i="${LEVELS.indexOf(go)}">Play ${go.name}${rooms(go).length===N?' ★':''}</button>`:''}</div>`+`<div id="roof"><b>HOTEL</b><span>${n===all?'No vacancy!':n+' of '+all+' guests'}</span><small>${n===all?stars()===LEVELS.length?'Every star. You are the best leader they never listened to.':'★ '+stars()+' of '+LEVELS.length+'. Save all '+N+' in one run to get a star.':'Everyone you save gets a room for good. More guests open more levels.'+(shown.some(l=>rooms(l).length===N)?' All '+N+' in one run gives you a ★.':'')}</small></div>`+(next?row(next,1):`<button class="fl shut" data-i="party"${n<LEVELS.length*N?' disabled':''}><span>The roof</span><span>${n<LEVELS.length*N?LEVELS.length*N-n+' more to open':'Go to the party'}</span></button>`)+shown.reverse().map(l=>row(l)).join('');
   $('menu').classList.add('on');
 }
 const play=i=>{wake();playing=true;thumb=null;document.activeElement?.blur();$('menu').classList.remove('on');show('out',!trip);show('top',true);reset(i)};
