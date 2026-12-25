@@ -296,6 +296,7 @@ function player(){
   if(splat)return dieYou('squash');
   const d=deadly(p.x,p.y);
   if(d&&(S.inv<=0||d==='fall'))return dieYou(d);
+  if(S.done)S.out=(S.out||0)+Math.max(0,SPEED-p.vx)*DT;
   if(p.x>L.goal&&!S.done){S.done=true;tone(520,1040,.3)}
 }
 // you die: the next one in line becomes you
@@ -346,7 +347,7 @@ function crowd(){
   S.s=still?Math.max(TIGHT,S.s-1.1*DT):Math.min(1,S.s+.16*DT);
   const H=S.hist,head=H.length-1,dead=[],edge={};let ahead=null;
   S.f=S.f.filter((f,i)=>{
-    if(f.in)return true;
+    if(f.in){f.x+=SPEED*DT;return true}
     let to=S.done?head:Math.max(0,Math.floor(head-(LEAD+GAP*i)*S.s*HZ));
     // no room on your side of the hole: wait in line on the other side
     if(L.cliff){while(still&&to<head&&!H[to].on)to++}   // nobody waits halfway down a cliff
@@ -505,11 +506,11 @@ const INK='#2a1712',HALO=INK,WORD='#fff',FIRE=[[1,'#7a1d12'],[.84,'#ef4f1c'],[.6
 // One set per level. back: its own picture, dir: the folder with the pieces (Ruins and Temple share them). Then how each piece sits:
 // row: where the ground cuts the picture, gz gt: size of the ground and its walking line, sm: where the smasher's shaft starts to repeat and how long, sp: spikes, br: bridge, ho: hotel
 const SETS={
-  beach:{dir:'beach',row:.762,gz:.46,gt:29,sm:[70,360],sp:[7,1.22],br:.36,ho:[-75,-203,174,205],earth:'#40281d'},
-  ruins:{dir:'ruins',row:.838,gz:.455,gt:47,sm:[0,270],sp:[3,1.5],br:.02,ho:[-86,-217,194,220],earth:'#2b1510',deep:1,more:['ball','tile']}};
+  beach:{dir:'beach',row:.762,gz:.46,gt:29,sm:[70,360],sp:[7,1.22],br:.36,door:[-26,51],ho:[-75,-203,174,213.1],earth:'#40281d'},
+  ruins:{dir:'ruins',row:.838,gz:.455,gt:47,sm:[0,270],sp:[3,1.5],br:.02,door:[-15,36],ho:[-86,-217,194,227.9],earth:'#2b1510',deep:1,more:['ball','tile']}};
 SETS.temple={...SETS.ruins,row:.845};SETS.tide={...SETS.beach,row:.765};
-SETS.ski={...SETS.ruins,dir:'ski',gt:48,sm:[0,165],ho:[-85,-210,194,213.6],earth:'#25292e',pieces:['ground','smasher','spikes','hotel','ball']};SETS.black={...SETS.ski,row:.85};
-SETS.volcano={...SETS.ruins,dir:'volcano',gt:50,ho:[-85,-203,194,205.4],earth:'#141313',pieces:['ground','hotel','ball','vent','flame','ledge','umb']};SETS.crater={...SETS.volcano,row:.85};
+SETS.ski={...SETS.ruins,dir:'ski',gt:48,sm:[0,165],ho:[-85,-210,194,221.5],earth:'#25292e',pieces:['ground','smasher','spikes','hotel','ball']};SETS.black={...SETS.ski,row:.85};
+SETS.volcano={...SETS.ruins,dir:'volcano',gt:50,ho:[-85,-203,194,213.3],earth:'#141313',pieces:['ground','hotel','ball','vent','flame','ledge','umb']};SETS.crater={...SETS.volcano,row:.85};
 SETS.volcano.deep=0;SETS.volcano.tall=1;SETS.volcano.earth='#180d0b';                // its cliff is 600 high, so the earth is drawn twice
 const A={},PIC={},CAST=['r1','r2','r3','r4','r5','r6','p-body','p-spring','p-armf','p-armb','p-flag','p-leg','p-leg2','p-eye1','p-eye2'];let SET=null,wanted=[],okay=0;
 function fetchPic(n){              // bitmaps: decoded once, quick to draw
@@ -650,7 +651,9 @@ function leader(o,q){
   else if(air){a1=up>0?-.75:.5;a2=up>0?.3:-.65;l1=l2=up>0?26:0;armB=up>0?2.9:4.1+(calm?0:sin(t*26)*.16);armF=up>0?.12:-.34;lean=up*.07;spr=-up*.5;ey=up>0?-16:18}
   else if(!calm){const b=sin(t*3.2);bob=b*5;armB+=b*.05;spr=sin(t*3.2+.8)*.05;if(bored>1.1){a2=Math.max(0,sin(t*9))*-.3;ex=-1}}   // taps his foot and looks back at the others
   if(land&&!walk)spr+=sin((t-boss.land)*50)*.4*land;
-  g.save();g.scale(q,q);g.translate(-410,-1420);
+  // whatever his legs do, the lower foot touches the ground
+  const sole=(y,a)=>Math.max(...[[-138,238],[-98,277],[-58,280],[2,272]].map(p=>y+.74*(p[0]*sin(a)+p[1]*Math.cos(a)))),down=air||panic?0:1441-Math.max(sole(1216-l1-bob*.3,a1),sole(1212-l2-bob*.3,a2));
+  g.save();g.scale(q,q);g.translate(0,down);g.translate(-410,-1420);
   g.translate(410,1420);g.scale(1+land*.14,1-land*.17);if(air&&!panic)g.scale(1-Math.abs(up)*.05,1+Math.abs(up)*.07);g.translate(-410,-1420);
   part('leg2',152,1442,310,1545,515,1212-l2-bob*.3,a2,.74);
   g.translate(410,1300);g.rotate(lean);g.translate(-410,-1300-bob);
@@ -663,7 +666,7 @@ function leader(o,q){
   part('eye1',822,1270,884,1337,374+ex*46,742+ey,0,.62);part('eye2',994,1280,1040,1332,642+ex*28,714+ey,0,.62);
   part('armb',1104,290,1165,437,172,985,armB,.8);
   g.restore();
-  g.save();g.scale(q,q);g.translate(-410,-1420);part('leg',152,1442,310,1545,300,1216-l1-bob*.3,a1,.74);g.restore();
+  g.save();g.scale(q,q);g.translate(0,down);g.translate(-410,-1420);part('leg',152,1442,310,1545,300,1216-l1-bob*.3,a1,.74);g.restore();
 }
 // The followers, in parts too. Numbers are places on each sheet: a box to cut, the joint inside it, where the joint goes on the body.
 const FACE=[0,1,2,5,4,0,3,1,2,4];   // which drawing each creature gets. number 6 is the sleeper: the only one with a key, and it stops
@@ -751,7 +754,9 @@ function draw(){
   if(S.late){const t=S.late>1?`The ${S.late} with suitcases need a room`:'The one with the suitcase needs a room',y=floorY(60)-150;g.font='700 19px "Trebuchet MS",Verdana,sans-serif';g.strokeStyle=HALO;g.lineWidth=7;g.strokeText(t,14,y);g.fillStyle=WORD;g.fillText(t,14,y)}
   g.drawImage(A.hotel,L.goal+SET.ho[0],floorY(L.goal)+SET.ho[1],SET.ho[2],SET.ho[3]);
   for(const s of spikes){const h=5+27*s.up+(s.p>1.8&&s.p<2.3?4:0);g.drawImage(A.spikes,s.x-3,s.y+SET.sp[0]-h*SET.sp[1],s.w+6,(s.w+6)*A.spikes.naturalHeight/A.spikes.naturalWidth);}   // the ground hides the rest
-  for(const b of bridges){const h=b.w*A.bridge.naturalHeight/A.bridge.naturalWidth;if(b.solid){g.globalAlpha=b.p>2.6&&Math.floor(S.t*10)%2?.45:1;g.drawImage(A.bridge,b.x-2,b.y-h*SET.br,b.w+4,h);g.globalAlpha=1}else{g.strokeStyle='#fff';g.lineWidth=3;g.setLineDash([9,9]);g.strokeRect(b.x+4,b.y,b.w-8,20);g.setLineDash([])}}
+  for(const b of bridges){             // it flickers, drops away, and floats back up just before you can use it again
+    const h=b.w*A.bridge.naturalHeight/A.bridge.naturalWidth,q=b.p-3.4,e=b.solid?0:q<.35?q/.35:q>1.05?(1.4-q)/.35:1;if(e>=1)continue;
+    g.globalAlpha=(1-e)*(b.p>2.6&&b.solid&&Math.floor(S.t*10)%2?.45:1);g.drawImage(A.bridge,b.x-2,b.y-h*SET.br+(calm?0:e*e*46),b.w+4,h);g.globalAlpha=1}
   for(const v of vents){
     if(A.vent){g.drawImage(A.vent,v.x+v.w/2-66,v.y-21,132,25)}
     else{g.fillStyle='#ff8a24';g.strokeStyle=INK;g.lineWidth=5;g.beginPath();g.ellipse(v.x+v.w/2,v.y-3,v.w/2,6,0,0,7);g.fill();g.stroke()}
@@ -765,13 +770,17 @@ function draw(){
     if(calm)return;g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=1.8;for(let i=0;i<4;i++){const u=(S.t*4+i/4+x*.01)%1;g.globalAlpha=1-u;g.beginPath();g.arc(x-4-u*34*v,y+PH-3-Math.sin(u*3.1)*(9+i*3),2+u*3.4,0,7);g.fill();g.stroke()}g.globalAlpha=1};
   const onIce=(x,on)=>on&&icy(x+PW/2),sliding=!keys.run&&!S.done&&S.p.vx>20&&onIce(S.p.x,S.p.on),spin=keys.run&&S.p.vx<190&&onIce(S.p.x,S.p.on);
   const tilt=(x,on)=>L.hill&&on?-Math.atan(hillAt(x+PW/2).k)*.8:0;
-  const into=(x,y,o)=>{              // smaller and fainter as they walk in
+  const into=(x,y,o)=>{              // same size all the way: the dark of the doorway swallows them
     if((!playing||x<c-90||x>c+VW+70))return;
-    const e=Math.max(0,Math.min(1,(x-L.goal+50)/44));if(!e)return guy(x,y,o);
-    const q=1-.4*e,X=x+PW/2,Y=y+PH;g.save();g.globalAlpha=1-e*e*.9;g.translate(X,Y);g.scale(q,q);g.translate(-X,-Y);guy(x,y,o);g.restore()};
+    const mid=x+PW/2-L.goal,e=Math.min(1,(mid+8)/30);if(e<=0)return guy(x,y,o);if(e>=1)return;
+    const k=px(),w=still.dark||(still.dark=document.createElement('canvas')),n=Math.ceil(170*k);if(w.width!==n)w.width=w.height=n;
+    const old=g,t=w.getContext('2d');t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='source-over';t.globalAlpha=1;t.clearRect(0,0,n,n);t.setTransform(k,0,0,k,70*k,120*k);
+    g=t;guy(0,0,o);g=old;
+    t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='source-atop';t.globalAlpha=Math.min(1,e*1.35);t.fillStyle='#33211a';t.fillRect(0,0,n,n);
+    g.save();g.beginPath();g.rect(x-90,y-160,L.goal+SET.door[1]+40*(1-Math.min(1,e*3))-x+90,300);g.clip();g.globalAlpha=Math.min(1,(1-e)*3);g.drawImage(w,x-70,y-120,170,170);g.restore()};
   // first in line first, so every face stays visible
-  for(const f of[...S.f].sort((a,b)=>(a.nap>0)-(b.nap>0))){if(!f.in)into(f.x+f.ox*.4,f.y,{tilt:tilt(f.x,f.on)+(sliding&&f.moving&&onIce(f.x,f.on)?-.26:0)+(f.lunge>0?Math.sin(f.lunge/.28*Math.PI)*.4:0),umb:f.umb,burn:f.burn>0,bump:f.bump,sleeper:f.sleeper,nap:f.nap>0,on:f.on&&f.moving&&!(sliding&&onIce(f.x,f.on)),air:!f.on,ph:f.p*.16+f.k,k:f.k,scared:f.scared,gig:f.gig>0,photo:f.photo,flash:f.stop>.85,ring:f.ring,cook:f.cook,bag:f.bag})}
-  if(!S.over&&!S.done&&(S.inv<=0||Math.floor(S.t*14)%2))into(S.p.x,S.p.y,{tilt:tilt(S.p.x,S.p.on)+(S.hitT>0?Math.sin(S.hitT/.3*Math.PI)*.42:sliding?-.3:spin?.16:0),umb:S.p.umb,on:S.p.on&&(S.p.vx>10||spin)&&!sliding,air:!S.p.on,you:1,ph:S.p.on&&(S.p.vx>10||spin)?S.t*(spin?38:19):0});
+  for(const f of[...S.f].sort((a,b)=>(a.nap>0)-(b.nap>0))){into(f.x+f.ox*.4,f.y,{tilt:tilt(f.x,f.on)+(sliding&&f.moving&&onIce(f.x,f.on)?-.26:0)+(f.lunge>0?Math.sin(f.lunge/.28*Math.PI)*.4:0),umb:f.umb,burn:f.burn>0,bump:f.bump,sleeper:f.sleeper,nap:f.nap>0,on:f.on&&f.moving&&!(sliding&&onIce(f.x,f.on)),air:!f.on,ph:f.p*.16+f.k,k:f.k,scared:f.scared,gig:f.gig>0,photo:f.photo,flash:f.stop>.85,ring:f.ring,cook:f.cook,bag:f.bag})}
+  if(!S.over&&(S.inv<=0||S.done||Math.floor(S.t*14)%2))into(S.p.x+(S.out||0),S.p.y,{tilt:tilt(S.p.x,S.p.on)+(S.hitT>0?Math.sin(S.hitT/.3*Math.PI)*.42:sliding?-.3:spin?.16:0),umb:S.p.umb,on:S.p.on&&(S.done||S.p.vx>10||spin)&&!sliding,air:!S.p.on,you:1,ph:S.p.on&&(S.done||S.p.vx>10||spin)?S.t*(spin?38:19):0});
   if((sliding||spin)&&!S.over)skid(S.p.x,S.p.y,sliding?1:1.5);
   if(sliding)for(const f of S.f)if(f.moving&&!f.in&&onIce(f.x,f.on)&&f.k%2)skid(f.x,f.y,.8);
   if(S.bonk){const b=S.bonk,q=1-b.l/.22;g.strokeStyle=INK;g.lineWidth=4;g.lineCap='round';g.beginPath();for(const a of[-2.5,-2,-1.57,-1.1,-.6]){g.moveTo(b.x+Math.cos(a)*(14+q*10),b.y-8+Math.sin(a)*(14+q*10));g.lineTo(b.x+Math.cos(a)*(28+q*18),b.y-8+Math.sin(a)*(28+q*18))}g.stroke()}
