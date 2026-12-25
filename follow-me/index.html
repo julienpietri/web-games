@@ -41,7 +41,7 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 #photo{display:none;width:100%;margin:0 0 14px;border:3px solid #000;-webkit-touch-callout:default;-webkit-user-select:auto}
 #photo.on{display:block}
 #photo.on~h1{font-size:34px}#photo.on~p{margin-bottom:12px}#end .card{padding:16px 18px}
-[hidden]{display:none!important}#look{position:fixed;z-index:9;left:6px;top:70px;min-height:40px;width:auto;padding:0 12px;font-size:14px;background:#fff;color:#000;border:2.5px solid #000}#top #mute{font-size:20px;text-decoration-thickness:3px}.keys{display:none}@media(hover:hover) and (pointer:fine){.keys{display:block}.thumb{display:none}}
+[hidden]{display:none!important}#top #mute{font-size:20px;text-decoration-thickness:3px}.keys{display:none}@media(hover:hover) and (pointer:fine){.keys{display:block}.thumb{display:none}}
 </style></head><body>
 <canvas id="c" aria-label="Follow Me game"></canvas>
 <div id="top"><button id="mute" aria-label="Sound on">♪</button><button id="again">Restart</button><button id="out">Exit</button></div>
@@ -502,8 +502,8 @@ function dress(im,col){
 const nasty=y=>dye(props,y>40?K.bad||INK:INK,'#fff',y>40?1:0);   // spikes and balls, or the harmless girder
 function wear(i){K=LOOKS[i]||LOOKS[0];INK=K.ink||'#000';HALO=K.halo||'#fff';WORD=K.word||INK}
 // ---------- the painted Beach ----------
-const A={};if(painted)for(const n of['back','ground','smasher','crate','bridge','spikes','hotel','leader','c1','c2','c3','c4','c5','c6']){A[n]=new Image();A[n].src='beach/'+n+'.webp'}
-var queue=0;const ready=()=>K.art&&Object.values(A).every(i=>i.naturalWidth);
+const A={};if(painted)for(const n of['back','ground','smasher','crate','bridge','spikes','hotel','c1','c2','c3','c4','c5','c6','p-body','p-spring','p-armf','p-armb','p-flag','p-leg','p-leg2','p-eye1','p-eye2']){A[n]=new Image();A[n].src='beach/'+n+'.webp'}
+const ready=()=>K.art&&Object.values(A).every(i=>i.naturalWidth);
 function beachBack(c,VH){            // one big painting, sliding slowly. it never has to repeat
   const base=oy+GY,i=A.back,row=i.naturalHeight*.762,z=Math.max(base/row,VW*1.12/i.naturalWidth),w=i.naturalWidth*z;
   const far=Math.min(.4,(w-VW-4)/(L.goal+700-VW*.4));const x=-Math.max(0,Math.min(w-VW,(c+VW*.62)*far)),low=i.naturalHeight-row;
@@ -546,16 +546,18 @@ function guy(x,y,o){
   if(rot){g.translate(0,-PH/2);g.rotate(rot);g.translate(0,PH/2)}
   if(scared&&!calm&&!nap)g.translate(Math.sin(S.t*70+k)*1.6,0);
   let hop=0;
-  if(nap){if(!calm){const b=Math.sin(S.t*1.8)*.05;g.rotate(-.09+b*.6);g.scale(1-b,1+b)}}
+  if(you&&ready());
+  else if(nap){if(!calm){const b=Math.sin(S.t*1.8)*.05;g.rotate(-.09+b*.6);g.scale(1-b,1+b)}}
   else if(gig&&!scared)hop=Math.abs(Math.sin(S.t*22+k))*5;
   else if(on&&!calm){const w=Math.sin(ph);hop=Math.abs(w)*4;g.translate(w*4,0);g.rotate(w*.15);g.translate(-w*4,0)}
   else if(o.air&&!wave&&!umb)g.scale(.94,1.08);
   else if(o.bump>0&&!calm){const b=Math.sin(o.bump/.28*Math.PI)*.16;g.scale(1-b,1+b*.7);g.rotate(-b*.7)}
   else if(!sq&&!rot&&!wave&&!calm){const b=Math.sin(S.t*4+k)*.03;g.scale(1-b,1+b)}
   g.translate(0,-hop);g.scale(z,z);
-  const im=ready()&&(you?A.leader:A['c'+(queue||k%6+1)]);
-  if(im){                                   // cx: middle of the body, in parts of the picture's width
-    const cx=you?.44:[.47,.5,.56,.5,.62,.45][(queue||k%6+1)-1],q=(you?.2:.23)/z*(you?1:.92+(k*7%5)*.04);
+  const rig=you&&ready(),im=rig||ready()&&A['c'+(k%6+1)];
+  if(rig)leader(o,.062/z);
+  else if(im){                              // cx: middle of the body, in parts of the picture's width
+    const cx=[.47,.5,.56,.5,.62,.45][k%6],q=.23/z*(.92+(k*7%5)*.04);
     g.drawImage(im,-im.naturalWidth*cx*q,5-im.naturalHeight*q,im.naturalWidth*q,im.naturalHeight*q);
   }else g.drawImage(dress(inky,you?K.you||'#fff':K.body?K.body[k%K.body.length]:'#fff'),(you?2:panic?1:0)*IW,0,IW,IH,-IA,4-IH,IW,IH);
   if(!you&&!im){
@@ -590,6 +592,37 @@ function guy(x,y,o){
   if(photo){g.strokeStyle='#fff';g.lineWidth=2;g.fillStyle=INK;g.beginPath();g.roundRect(8,-24,18,14,3);g.fill();g.stroke();g.beginPath();g.arc(25,-17,5.4,0,7);g.fill();g.stroke();
     if(flash){g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=2.5;g.beginPath();for(let i=0;i<16;i++){const r=i%2?9:25;g.lineTo(40+Math.cos(i*.3927)*r,-19+Math.sin(i*.3927)*r)}g.closePath();g.fill();g.stroke()}}
   g.restore();
+}
+// The leader is made of parts. Numbers are places on Julien's sheet; (410,1420) is the ground between his feet.
+const part=(n,x0,y0,px,py,x,y,rot=0,sc=1)=>{const i=A['p-'+n];g.save();g.translate(x,y);g.rotate(rot);g.scale(sc,sc);g.drawImage(i,x0-px,y0-py,i.naturalWidth/.42,i.naturalHeight/.42);g.restore()};
+const boss={on:0,still:0,land:-9,air:0,t:0};   // what he was doing, so he can land, get bored and look back
+function leader(o,q){
+  const t=S.t,ph=o.ph||0,sin=Math.sin,walk=o.on&&!calm,air=o.air||o.umb,panic=o.rot||o.sq||o.wave,vy=air&&playing?S.p.vy:0;
+  if(t<boss.t)Object.assign(boss,{still:t,land:-9,air:0});boss.t=t;
+  if(boss.air&&!air)boss.land=t;boss.air=air;if(o.on||air)boss.still=t;
+  const land=calm?0:Math.max(0,1-(t-boss.land)/.2),bored=t-boss.still,up=Math.max(-1,Math.min(1,-vy/600));
+  const s=sin(ph),c=Math.cos(ph),fl=calm?0:sin(t*42);
+  // legs: how far each one swings, and how high it lifts
+  let a1=0,a2=0,l1=0,l2=0,bob=0,lean=0,armB=2.2,armF=0,spr=0,ex=0,ey=0;
+  if(walk){a1=s*.72;a2=-s*.72;l1=Math.max(0,c)*34;l2=Math.max(0,-c)*34;bob=Math.abs(c)*26;lean=.07+sin(ph*2)*.025;armB+=-s*.5;armF=sin(ph*2)*.07;spr=sin(ph*2+1.1)*.26}
+  else if(panic){a1=fl*.8;a2=-fl*.8;armB=3.6+fl*.5;armF=-.5+fl*.3;spr=fl*.5;ey=-14}
+  else if(air){a1=up>0?-.75:.5;a2=up>0?.3:-.65;l1=l2=up>0?26:0;armB=up>0?2.9:4.1+(calm?0:sin(t*26)*.16);armF=up>0?.12:-.34;lean=up*.07;spr=-up*.5;ey=up>0?-16:18}
+  else if(!calm){const b=sin(t*3.2);bob=b*5;armB+=b*.05;spr=sin(t*3.2+.8)*.05;if(bored>1.1){a2=Math.max(0,sin(t*9))*-.3;ex=-1}}   // taps his foot and looks back at the others
+  if(land&&!walk)spr+=sin((t-boss.land)*50)*.4*land;
+  g.save();g.scale(q,q);g.translate(-410,-1420);
+  g.translate(410,1420);g.scale(1+land*.14,1-land*.17);if(air&&!panic)g.scale(1-Math.abs(up)*.05,1+Math.abs(up)*.07);g.translate(-410,-1420);
+  part('leg2',152,1442,310,1545,515,1212-l2-bob*.3,a2,.74);
+  g.translate(410,1300);g.rotate(lean);g.translate(-410,-1300-bob);
+  // far arm and flag. the flag hangs on the hand
+  g.save();g.translate(716,872);g.rotate(armF);g.scale(.84,.84);g.save();g.translate(205,-108);g.rotate(calm?0:sin(t*5)*.03-armF*.4);g.scale(1.42,1.42);g.translate(-1289,-1458);g.drawImage(A['p-flag'],838,888,A['p-flag'].naturalWidth/.42,A['p-flag'].naturalHeight/.42);g.restore();
+  g.drawImage(A['p-armf'],778-835,538-773,A['p-armf'].naturalWidth/.42,A['p-armf'].naturalHeight/.42);g.restore();
+  part('spring',136,312,328,512,328,520,spr);
+  part('body',72,500,0,0,0,0);
+  if(bored>1.1&&!panic&&!air&&!walk&&!calm)ex=-Math.min(1,(bored-1.1)*6);else if(!panic)ex=.62;
+  part('eye1',822,1270,884,1337,374+ex*46,742+ey,0,.62);part('eye2',994,1280,1040,1332,642+ex*28,714+ey,0,.62);
+  part('armb',1104,290,1165,437,172,985,armB,.8);
+  g.restore();
+  g.save();g.scale(q,q);g.translate(-410,-1420);part('leg',152,1442,310,1545,300,1216-l1-bob*.3,a1,.74);g.restore();
 }
 function hoop(x,y,z){ // rubber ring
   g.save();g.translate(x,y);g.scale(z,z);g.lineCap='butt';g.strokeStyle=INK;g.lineWidth=13;g.beginPath();g.ellipse(0,0,21,7,0,0,7);g.stroke();g.strokeStyle='#fff';g.lineWidth=8;g.stroke();
@@ -926,11 +959,7 @@ $('mute').onclick=e=>{wake();muted=!muted;const b=e.currentTarget;b.style.textDe
 
 // ---------- loop ----------
 addEventListener('resize',size);size();menu();
-queue=0;          // 0: all six, or one of them ten times
-if(painted){
-  play(0);const names=['All six','Spring','Plunger','Flower','Key','Party','Bell'],b=document.createElement('button');b.id='look';document.body.append(b);
-  const put=()=>b.textContent='Creatures: '+names[queue]+' ›';put();b.onclick=()=>{queue=(queue+1)%7;put();b.blur()};addEventListener('keydown',e=>{if(e.code==='KeyC')b.onclick()});
-}
+if(painted)play(0);
 if(location.hash==='#party')startParty();   // a peek at the ending
 let last=0,acc=0;
 function frame(n){
@@ -939,6 +968,6 @@ function frame(n){
   if(party)partyDraw(Math.min(.05,party.last?(n-party.last)/1000:0)),party.last=n;else{draw();windows()}requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__game={startParty,hopAll,get party(){return party},set queue(n){queue=n},LEVELS,get hotel(){return hotel},rooms,guests,windows,get trip(){return trip},travel,get S(){return S},get L(){return L},get h(){return{vents,jets,crushers,spikes,bridges,tiles}},step,draw,play,jump,run:v=>keys.run=v};
+window.__game={startParty,hopAll,get party(){return party},LEVELS,get hotel(){return hotel},rooms,guests,windows,get trip(){return trip},travel,get S(){return S},get L(){return L},get h(){return{vents,jets,crushers,spikes,bridges,tiles}},step,draw,play,jump,run:v=>keys.run=v};
 }
 </script></body></html>
