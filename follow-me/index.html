@@ -23,11 +23,13 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 #lv .fl.shut{background:#000;color:#fff;min-height:44px;align-items:center}
 #lv .trip{margin-top:12px;align-items:center;min-height:52px}
 #lv span:last-of-type{font-size:14px}
+#lv .go{justify-content:center;align-items:center;min-height:56px;font-size:20px;margin-bottom:12px}
+#lv small{display:block;width:100%;font-size:14px;font-weight:400;line-height:1.3}
 #lv button:disabled{cursor:default}#lv .trip:disabled{background:#fff;color:#666;border:2.5px dashed #888}
 #end h1{font-size:36px}
 .fl canvas,#row{display:block;width:100%;height:36px}
 #row{margin:0 0 14px}
-#roof{background:#000;color:#fff;border-radius:16px 16px 0 0;padding:7px 10px;display:flex;justify-content:space-between;align-items:baseline}
+#roof{background:#000;color:#fff;border-radius:16px 16px 0 0;padding:7px 10px;display:flex;flex-wrap:wrap;text-align:left;justify-content:space-between;align-items:baseline}
 #roof b{font-size:19px;letter-spacing:.18em}#roof span{font-size:14px}
 #menu .card{padding:18px 16px}#menu h1{font-size:38px}#menu p{margin-bottom:12px;font-size:15px}
 #top button,.alt{background:#fff;color:#000;border:2.5px solid #000}
@@ -788,10 +790,12 @@ function menu(){
   const ok=on&&Array.isArray(on.who)&&on.who.length&&LEVELS[TRIP[on.at]];
   const n=guests(),shown=LEVELS.filter(l=>isOpen(l,n)),next=LEVELS.find(l=>!isOpen(l,n)),far=isOpen(LEVELS[TRIP[3]],n);
   const row=(l,shut)=>{const i=LEVELS.indexOf(l),r=rooms(l).length;return shut?`<button class="fl shut" disabled><span>${l.name}</span><span>${l.need-n} more to open</span></button>`:
-    `<button class="fl" data-i="${i}"><span>${l.name}</span><span>${r===N?'Full':r?N-r+' missing':l.mood}</span><canvas data-f="${i}"></canvas></button>`};
+    `<button class="fl" data-i="${i}"><span>${l.name}</span><span>${r===N?'Full':r+' of '+N+' saved'}</span><canvas data-f="${i}"></canvas></button>`};
+  // the big button: a level you haven't saved anyone on yet, or else the first one with someone missing
+  const go=shown.find(l=>!rooms(l).length)||shown.find(l=>rooms(l).length<N),all=LEVELS.length*N;
   // the first level is the ground floor, and the hotel grows upwards
-  $('lv').innerHTML=`<div id="roof"><b>HOTEL</b><span>${n===LEVELS.length*N?'No vacancy!':n+' of '+LEVELS.length*N+' guests'}</span></div>`+(next?row(next,1):`<button class="fl shut" data-i="party"${n<LEVELS.length*N?' disabled':''}><span>The roof</span><span>${n<LEVELS.length*N?LEVELS.length*N-n+' more to open':'Go to the party'}</span></button>`)+shown.reverse().map(l=>row(l)).join('')+
-    `<button class="alt trip" data-i="trip"${far||ok?'':' disabled'}><span>The Full Trip</span><span>${ok?LEVELS[TRIP[on.at]].name+' next, '+on.who.length+' left':best.trip?(+best.trip.n||0)+' came home':far?'Same '+N+', 4 stops':'Opens with the Volcano'}</span></button>`;
+  $('lv').innerHTML=(go?`<button class="go" data-i="${LEVELS.indexOf(go)}">Play ${go.name}</button>`:'')+`<div id="roof"><b>HOTEL</b><span>${n===all?'No vacancy!':n+' of '+all+' guests'}</span>${n===all?'':'<small>Everyone you save gets a room for good. More guests open more levels.</small>'}</div>`+(next?row(next,1):`<button class="fl shut" data-i="party"${n<LEVELS.length*N?' disabled':''}><span>The roof</span><span>${n<LEVELS.length*N?LEVELS.length*N-n+' more to open':'Go to the party'}</span></button>`)+shown.reverse().map(l=>row(l)).join('')+
+    `<button class="alt trip" data-i="trip"${far||ok?'':' disabled'}><span>The Full Trip</span><small>${ok?'Waiting for you: '+LEVELS[TRIP[on.at]].name+', '+on.who.length+' left':far?'Extra: 4 levels in a row, same '+N+(best.trip?'. Best: '+(+best.trip.n||0)+' came home':''):'Extra. Opens with the Volcano'}</small></button>`;
   document.querySelectorAll('#menu p').forEach(e=>e.hidden=n>=20);
   $('menu').classList.add('on');
 }
