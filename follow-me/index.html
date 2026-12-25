@@ -21,11 +21,14 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 #lv button{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;text-align:left;width:100%}
 #lv .fl{background:#fff;color:#000;border:3px solid #000;border-top:0;border-radius:0;padding:5px 8px 7px;min-height:62px}
 #lv .fl.shut{background:#000;color:#fff;min-height:44px;align-items:center}
-#lv .trip{margin-top:12px;align-items:center;min-height:52px}
+#lv .bar{display:flex;gap:8px;margin-bottom:12px}#lv .bar .go{flex:1;margin:0;width:auto}#lv .bar .back{width:auto;align-items:center;padding:0 14px}
+#lv .mode{display:block;background:#fff;color:#000;border:3px solid #000;border-radius:16px;padding:0 0 12px;overflow:hidden}
+#lv .mode+.mode{margin-top:14px}#lv .mode canvas{display:block;width:100%;height:82px;margin-bottom:9px}
+#lv .mode b,#lv .mode small,#lv .mode i{display:block;padding:0 12px}#lv .mode b{font-size:21px}#lv .mode small{font-size:15px;margin:2px 0 6px}#lv .mode i{font-style:normal;font-size:14px}
 #lv span:last-of-type{font-size:14px}
 #lv .go{justify-content:center;align-items:center;min-height:56px;font-size:20px;margin-bottom:12px}
 #lv small{display:block;width:100%;font-size:14px;font-weight:400;line-height:1.3}
-#lv button:disabled{cursor:default}#lv .trip:disabled{background:#fff;color:#666;border:2.5px dashed #888}
+#lv button:disabled{cursor:default}
 #end h1{font-size:36px}
 .fl canvas,#row{display:block;width:100%;height:36px}
 #row{margin:0 0 14px}
@@ -38,10 +41,10 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 #photo{display:none;width:100%;margin:0 0 14px;border:3px solid #000;-webkit-touch-callout:default;-webkit-user-select:auto}
 #photo.on{display:block}
 #photo.on~h1{font-size:34px}#photo.on~p{margin-bottom:12px}#end .card{padding:16px 18px}
-.keys{display:none}@media(hover:hover) and (pointer:fine){.keys{display:block}.thumb{display:none}}
+[hidden]{display:none!important}#top #mute{font-size:20px;text-decoration-thickness:3px}.keys{display:none}@media(hover:hover) and (pointer:fine){.keys{display:block}.thumb{display:none}}
 </style></head><body>
 <canvas id="c" aria-label="Follow Me game"></canvas>
-<div id="top"><button id="mute">Sound on</button><button id="again">Restart</button></div>
+<div id="top"><button id="mute" aria-label="Sound on">♪</button><button id="again">Restart</button><button id="out">Exit</button></div>
 <div class="ov on" id="menu"><div class="card"><h1>Follow Me</h1><p class="thumb">Hold to run. Let go to stop. Flick up to jump. They copy you, late.</p><p class="keys">Hold the right arrow to run, let go to stop, Space to jump. They copy you, late.</p><div id="lv"></div></div></div>
 <div class="ov" id="end"><div class="card"><img id="photo" alt=""><h1 id="et"></h1><canvas id="row"></canvas><p id="ep"></p><div><button id="sh">Send the photo</button><button id="nx">Next level</button><button id="eb">Again</button><button id="mn" class="alt">The hotel</button></div></div></div>
 <script>
@@ -367,7 +370,7 @@ function save(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(
 const show=(id,on)=>$(id).style.display=on?'':'none';
 function tripEnd(){
   const n=S.f.length,had=trip.who,left=had.length-n,last=trip.at===TRIP.length-1,over=S.over||!n;
-  if(!over)checkIn(L,S.f.map(f=>f.k));show('row',false);
+  show('row',false);
   trip.who=S.f.map(f=>f.k).sort((a,b)=>a-b);trip.t+=S.run;
   show('eb',false);show('mn',true);show('nx',!last&&!over);show('sh',false);
   if(over){
@@ -655,6 +658,7 @@ function draw(){
   for(const b of S.bits)if(b.rock){g.fillStyle=INK;g.fillRect(b.x,b.y,9,9)}else if(b.hoop)hoop(b.x,b.y,1);else guy(b.x,b.y,{you:b.you,k:b.k,rot:b.r,sq:b.sq,wave:b.wave});
   if(S.msg){g.fillStyle=INK;text('You are the next one now',S.msg.x,S.msg.y-108-(1.3-S.msg.l)*20,20)}
   g.restore();
+  if(!playing)return;   // no score behind the menus
   // counter
   const r=4.5,st=11.5;
   g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=2.5;g.beginPath();g.roundRect(6,8,136,54,12);g.fill();g.stroke();
@@ -687,9 +691,29 @@ function floorRow(el,l,fresh=[],age=9){
   }
   g=old;
 }
+function modeArt(el){
+  const w=el.clientWidth,h=el.clientHeight;if(!w||!inky.naturalWidth)return;
+  const d=Math.min(2.5,devicePixelRatio||1);if(el.width!==Math.round(w*d)){el.width=Math.round(w*d);el.height=Math.round(h*d)}
+  const old=g,t=S.t;g=el.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle='#fff';g.fillRect(0,0,w,h);
+  if(el.dataset.m==='hotel'){
+    g.fillStyle='#000';g.fillRect(0,0,w,h);const n=6,cw=(w-16)/n;
+    for(let k=0;k<n;k++){
+      const x=8+k*cw+4,W2=cw-8,m=(Math.floor(t/2.6+k*2.3))%5,v=(t/2.6+k*2.3)%1;g.save();g.beginPath();g.roundRect(x,10,W2,h-20,[16,16,3,3]);g.fillStyle='#fff';g.fill();g.clip();
+      const o={k,sleeper:k===1,nap:k===1,ring:k===3,photo:k===4,cook:k===5};if(k!==1&&!calm){if(m===1)o.gig=1;if(m===3)o.scared=1}
+      g.translate(x+W2/2,h-6+(m===2&&k!==1&&!calm?Math.sin(v*Math.PI)**.5*52:0));g.scale(.82,.82);guy(-PW/2,-PH,o);g.restore();
+    }
+  }else{
+    const fl=h-12;g.fillStyle='#000';g.fillRect(0,fl,w,12);const gap=(w-112)/N,hop=u=>{u=(u%3.2)/.5;return u>0&&u<1?4*u*(1-u)*14:0};
+    const put=(x,y,z,o)=>{g.save();g.translate(x,y);g.scale(z,z);guy(-PW/2,-PH,o);g.restore()};
+    for(let i=N;i>0;i--){const y=calm?0:hop(t+3.2-i*.14);put(w-68-i*gap,fl-y,.7,{k:i-1,on:!y,ph:t*9+i,air:y>0})}
+    const y=calm?0:hop(t);put(w-64,fl-y*.6,.78,{you:1,on:!y,ph:t*9,air:y>0});
+  }
+  g=old;
+}
 let tick=0;
 function windows(){
   if(tick++%2)return;
+  if(!playing)for(const el of document.querySelectorAll('.mode canvas'))modeArt(el);
   if(!playing)for(const el of document.querySelectorAll('.fl canvas'))floorRow(el,LEVELS[el.dataset.f]);
   else if(S.fin&&!trip)floorRow($('row'),L,S.fresh,S.t-S.finT);
 }
@@ -699,7 +723,7 @@ let party=null;
 const TUNE=[392,0,392,440,494,0,440,392,330,0,330,392,440,0,392,0],BASS=[98,147,82,110];
 function startParty(){
   wake();trip=null;playing=false;thumb=null;document.activeElement?.blur();$('menu').classList.remove('on');$('end').classList.remove('on');
-  party={t:0,beat:-1,hops:[],n:0};$('again').textContent='The hotel';
+  party={t:0,beat:-1,hops:[],n:0};$('again').textContent='The hotel';show('out',false);show('top',true);
 }
 function hopAll(){
   if(!party||party.hops.length&&party.t-party.hops[party.hops.length-1]<.5)return;
@@ -784,36 +808,44 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(RUN.includes(e.code))keys.run=0});
 addEventListener('blur',()=>{keys={};thumb=null});
 
+const idle=()=>{playing=false;trip=null;party=null;reset(0);$('again').textContent='Restart';show('out',false);show('top',false);$('end').classList.remove('on')};
+const words=on=>document.querySelectorAll('#menu h1,#menu p').forEach(e=>e.hidden=!on);
+// ---------- first screen: two modes ----------
 function menu(){
-  playing=false;trip=null;party=null;reset(0);$('again').textContent='Restart';
+  idle();words(true);
   let on=null;try{on=JSON.parse(localStorage.getItem('followme-trip'))}catch{}
-  const ok=on&&Array.isArray(on.who)&&on.who.length&&LEVELS[TRIP[on.at]];
-  const n=guests(),shown=LEVELS.filter(l=>isOpen(l,n)),next=LEVELS.find(l=>!isOpen(l,n)),far=isOpen(LEVELS[TRIP[3]],n);
+  const ok=on&&Array.isArray(on.who)&&on.who.length&&LEVELS[TRIP[on.at]],n=guests(),all=LEVELS.length*N;
+  $('lv').innerHTML=`<button class="mode" data-i="hotel"><canvas data-m="hotel"></canvas><b>The Hotel</b><small>${LEVELS.length} levels, one at a time. Save everyone and fill the rooms.</small><i>${n===all?'No vacancy!':n+' of '+all+' guests'}</i></button>`+
+    `<button class="mode" data-i="trip"><canvas data-m="trip"></canvas><b>The Full Trip</b><small>${TRIP.length} levels in a row, same ${N} creatures. Lose one and he's gone.</small><i>${ok?'Waiting for you: '+LEVELS[TRIP[on.at]].name+', '+on.who.length+' left':best.trip?'Best: '+(+best.trip.n||0)+' came home':'Harder'}</i></button>`;
+  $('menu').classList.add('on');
+}
+// ---------- the hotel: pick a level ----------
+function lobby(){
+  idle();words(false);
+  const n=guests(),shown=LEVELS.filter(l=>isOpen(l,n)),next=LEVELS.find(l=>!isOpen(l,n));
   const row=(l,shut)=>{const i=LEVELS.indexOf(l),r=rooms(l).length;return shut?`<button class="fl shut" disabled><span>${l.name}</span><span>${l.need-n} more to open</span></button>`:
     `<button class="fl" data-i="${i}"><span>${l.name}</span><span>${r===N?'Full':r+' of '+N+' saved'}</span><canvas data-f="${i}"></canvas></button>`};
   // the big button: a level you haven't saved anyone on yet, or else the first one with someone missing
   const go=shown.find(l=>!rooms(l).length)||shown.find(l=>rooms(l).length<N),all=LEVELS.length*N;
   // the first level is the ground floor, and the hotel grows upwards
-  $('lv').innerHTML=(go?`<button class="go" data-i="${LEVELS.indexOf(go)}">Play ${go.name}</button>`:'')+`<div id="roof"><b>HOTEL</b><span>${n===all?'No vacancy!':n+' of '+all+' guests'}</span>${n===all?'':'<small>Everyone you save gets a room for good. More guests open more levels.</small>'}</div>`+(next?row(next,1):`<button class="fl shut" data-i="party"${n<LEVELS.length*N?' disabled':''}><span>The roof</span><span>${n<LEVELS.length*N?LEVELS.length*N-n+' more to open':'Go to the party'}</span></button>`)+shown.reverse().map(l=>row(l)).join('')+
-    `<button class="alt trip" data-i="trip"${far||ok?'':' disabled'}><span>The Full Trip</span><small>${ok?'Waiting for you: '+LEVELS[TRIP[on.at]].name+', '+on.who.length+' left':far?'Extra: 4 levels in a row, same '+N+(best.trip?'. Best: '+(+best.trip.n||0)+' came home':''):'Extra. Opens with the Volcano'}</small></button>`;
-  document.querySelectorAll('#menu p').forEach(e=>e.hidden=n>=20);
+  $('lv').innerHTML=`<div class="bar"><button class="alt back" data-i="menu">Back</button>${go?`<button class="go" data-i="${LEVELS.indexOf(go)}">Play ${go.name}</button>`:''}</div>`+`<div id="roof"><b>HOTEL</b><span>${n===all?'No vacancy!':n+' of '+all+' guests'}</span>${n===all?'':'<small>Everyone you save gets a room for good. More guests open more levels.</small>'}</div>`+(next?row(next,1):`<button class="fl shut" data-i="party"${n<LEVELS.length*N?' disabled':''}><span>The roof</span><span>${n<LEVELS.length*N?LEVELS.length*N-n+' more to open':'Go to the party'}</span></button>`)+shown.reverse().map(l=>row(l)).join('');
   $('menu').classList.add('on');
 }
-const play=i=>{wake();playing=true;thumb=null;document.activeElement?.blur();$('menu').classList.remove('on');reset(i)};
+const play=i=>{wake();playing=true;thumb=null;document.activeElement?.blur();$('menu').classList.remove('on');show('out',!trip);show('top',true);reset(i)};
 function travel(){
   let on=null;try{on=JSON.parse(localStorage.getItem('followme-trip'))}catch{}
   const ok=on&&Array.isArray(on.who)&&on.who.length&&LEVELS[TRIP[on.at]];
   trip=ok?{at:on.at,who:on.who.filter(k=>k>=0&&k<N),t:+on.t||0}:{at:0,who:Array.from({length:N},(_,k)=>k),t:0};
   save('followme-trip',trip);$('again').textContent='Quit trip';play(TRIP[trip.at]);
 }
-$('lv').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)b.dataset.i==='party'?startParty():b.dataset.i==='trip'?travel():play(+b.dataset.i)};
+$('lv').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)({party:startParty,trip:travel,hotel:lobby,menu}[b.dataset.i]||(()=>play(+b.dataset.i)))()};
 let sure=0;
-$('again').onclick=()=>{if(party)return menu();if(!playing)return;if(!trip)return play(li);
+$('again').onclick=()=>{if(party)return lobby();if(!playing)return;if(!trip)return play(li);
   if(S.fin)return menu();if(Date.now()-sure<2500){save('followme-trip',null);return menu()}   // quitting takes two taps, a trip is long
   sure=Date.now();$('again').textContent='Really?';setTimeout(()=>{if(trip&&playing)$('again').textContent='Quit trip'},2500)};
 $('sh').onclick=send;
-$('eb').onclick=()=>play(li);$('nx').onclick=()=>S.up?startParty():play(trip?TRIP[trip.at]:li+1);$('mn').onclick=menu;
-$('mute').onclick=e=>{wake();muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on';e.currentTarget.blur()};
+$('eb').onclick=()=>play(li);$('nx').onclick=()=>S.up?startParty():play(trip?TRIP[trip.at]:li+1);$('mn').onclick=()=>trip?menu():lobby();$('out').onclick=()=>{if(playing&&!trip)lobby()};
+$('mute').onclick=e=>{wake();muted=!muted;const b=e.currentTarget;b.style.textDecoration=muted?'line-through':'';b.style.color=muted?'#777':'';b.setAttribute('aria-label',muted?'Sound off':'Sound on');e.currentTarget.blur()};
 
 // ---------- loop ----------
 addEventListener('resize',size);size();menu();
