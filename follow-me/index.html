@@ -84,7 +84,7 @@ const LEVELS=[
   ground:[],boxes:[],ledges:[],crushers:[[970,0],[3010,0],[3270,3.6]],spikes:[[2480,.8],[4270,0]],bridges:[],tiles:[],
   hints:[[190,'Ice ahead'],[560,'Let go early. You slide,'],[560,'and then they push you',26],[1450,'Then jump at the bottom'],[2830,'No stopping in between'],[3810,'Here we go again']]},
  // chase: past x=at, a ball lands this far back and rolls after you. sync: smasher number and where its cycle starts
- {id:'temple',place:1,need:28,name:'Temple',mood:'Mean',goal:4000,sleeper:6,zoom:1.3,eye:.78,
+ {id:'temple',place:1,need:28,name:'Temple',mood:'Mean',goal:4000,sleeper:6,zoom:1.3,eye:.5,
   ground:[[-500,560],[655,1500],[1825,2700],[2795,3140],[3235,3640],[3735,4900]],boxes:[[2930,76,48]],ledges:[],
   crushers:[[980,0],[1200,2.5],[1620,1],[3440,0]],spikes:[[2060,0]],bridges:[],tiles:[[1500,5]],
   chase:{at:2380,back:310,v:214,end:3650,sync:[3,1.2]},
@@ -584,7 +584,9 @@ function size(){
 function text(t,x,y,px){g.font=`700 ${px}px "Trebuchet MS",Verdana,sans-serif`;g.fillText(t,x,y)}
 function draw(){
   g.save();g.fillStyle='#fff';g.fillRect(0,0,W,H);g.scale(sc,sc);
-  const want=S.p.x-VW*(L.eye||(L.hill?.5:.6));S.cam+=(want-S.cam)*(Math.abs(want-S.cam)>1500?1:.12);
+  // you stand at this part of the screen. In a chase the camera slides back, just enough to show the ball
+  const eye0=L.eye||(L.hill?.5:.6),eye1=S.balls.some(b=>b.big)?Math.max(eye0,Math.min(.78,476/VW)):eye0;S.eye=(S.eye??eye0)+(eye1-(S.eye??eye0))*.04;
+  const want=S.p.x-VW*S.eye;S.cam+=(want-S.cam)*(Math.abs(want-S.cam)>1500?1:.12);
   const c=S.cam,VH=H/sc;
   if(L.hill){ // the camera climbs with you, and looks down before a cliff
     const y=S.p.y+PH-GY+(S.p.on?(S.p.x>L.cliff-190&&S.p.x<L.cliff?150:0):S.p.fell?70:0);S.cy+=(y-S.cy)*(Math.abs(y-S.cy)>900?1:.09)}
