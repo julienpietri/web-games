@@ -153,7 +153,7 @@ function reset(i=li){
   tiles=L.tiles.flatMap(([x,n])=>Array.from({length:n},(_,k)=>({x:x+k*65,y:GY,w:65,h:18,solid:1,t:-1})));
   dyn=[...bridges,...tiles];
   const y0=floorY(60)-PH;
-  wear(painted&&L.id==='beach'?1:0);
+  wear(painted&&SETS[L.id]?1:0);if(K.art)dressUp(L.id);
   S={t:0,run:0,started:false,done:false,over:false,sea:-25,ch:0,p:{x:60,y:y0,vx:0,vy:0,on:true,gid:0},coy:0,buf:0,inv:0,
      hist:[],f:[],s:1,balls:[],bt:L.balls?.first||.5,bits:[],cam:-300,cy:0,tail:0,shoved:0,wait:.25,hitT:0,bonk:null,msg:null};
   for(let k=0;k<HZ*3;k++)S.hist.push({x:60-(HZ*3-k)*1.4,y:y0,on:1,gid:0});
@@ -474,10 +474,10 @@ function step(){
 }
 
 // ---------- drawing ----------
-// ---------- looks: 0 is the black and white game, 1 the painted one (only Beach so far, at #beach) ----------
+// ---------- looks: 0 is the black and white game, 1 the painted one (Beach, Ruins and Temple so far, at #beach, #ruins and #temple) ----------
 const LOOKS=[{name:'Black and white'},
   {name:'Painted',ink:'#2a1712',body:['#8a4be0','#ab74f5','#6f35c9'],you:'#ff5fa8',flag:'#e5322d',halo:'#2a1712',word:'#fff',art:1}];
-const painted=location.hash==='#beach';
+const painted=/^#(beach|ruins|temple)$/.test(location.hash);
 let K=LOOKS[0],INK='#000',HALO='#fff',WORD='#000';
 const dyed=new Map();
 function sheet(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return c}
@@ -502,27 +502,40 @@ function dress(im,col){
 const nasty=y=>dye(props,y>40?K.bad||INK:INK,'#fff',y>40?1:0);   // spikes and balls, or the harmless girder
 function wear(i){K=LOOKS[i]||LOOKS[0];INK=K.ink||'#000';HALO=K.halo||'#fff';WORD=K.word||INK}
 // ---------- the painted Beach ----------
-const A={};if(painted)for(const n of['back','ground','smasher','crate','bridge','spikes','hotel','r1','r2','r3','r4','r5','r6','p-body','p-spring','p-armf','p-armb','p-flag','p-leg','p-leg2','p-eye1','p-eye2']){const i=A[n]=new Image();i.onload=()=>{if(self.createImageBitmap)createImageBitmap(i).then(b=>{b.naturalWidth=b.width;b.naturalHeight=b.height;A[n]=b},()=>{});loaded++};i.src='beach/'+n+'.webp'}   // bitmaps: decoded once, quick to draw
-var loaded,parts=Object.keys(A).length;loaded=loaded||0;
-const ready=()=>K.art&&parts&&loaded>=parts;
+// One set per level. back: its own picture, dir: the folder with the pieces (Ruins and Temple share them). Then how each piece sits:
+// row: where the ground cuts the picture, gz gt: size of the ground and its walking line, sm: where the smasher's shaft starts to repeat and how long, sp: spikes, br: bridge, ho: hotel
+const SETS={
+  beach:{dir:'beach',row:.762,gz:.46,gt:29,sm:[70,360],sp:[7,1.22],br:.36,ho:[-75,-203,174,205],earth:'#40281d'},
+  ruins:{dir:'ruins',row:.838,gz:.455,gt:47,sm:[0,270],sp:[3,1.5],br:.02,ho:[-86,-217,194,220],earth:'#2b1510',deep:1,more:['ball','tile']}};
+SETS.temple={...SETS.ruins,row:.845};
+const A={},PIC={},CAST=['r1','r2','r3','r4','r5','r6','p-body','p-spring','p-armf','p-armb','p-flag','p-leg','p-leg2','p-eye1','p-eye2'];let SET=null,wanted=[],okay=0;
+function fetchPic(n){              // bitmaps: decoded once, quick to draw
+  if(PIC[n]!==undefined)return;PIC[n]=0;const i=new Image(),use=b=>{b.naturalWidth=b.width;b.naturalHeight=b.height;PIC[n]=b};
+  i.onload=()=>self.createImageBitmap?createImageBitmap(i).then(use,()=>{PIC[n]=i}):PIC[n]=i;i.onerror=()=>{delete PIC[n];wear(0)};i.src=n+'.webp'}
+function dressUp(id){if(SET&&SET.id===id&&okay)return;SET=SETS[id];SET.id=id;okay=0;const d=SET.dir+'/';
+  wanted=[...CAST.map(n=>[n,'beach/'+n]),['back',id+'/back'],...['ground','smasher','crate','bridge','spikes','hotel',...SET.more||[]].map(n=>[n,d+n])];for(const w of wanted)fetchPic(w[1])}
+function ready(){if(!K.art)return 0;if(!okay&&wanted.every(w=>PIC[w[1]])){A.ball=A.tile=null;for(const[n,p]of wanted)A[n]=PIC[p];okay=1}return okay}
 // The scenery is painted once at the size of the screen, then only moved. px = real pixels for one game unit.
 const px=()=>cv.width/VW,still={};
-function keep(n,w,h,f){const k=[w,h,VW,oy,A.back.width,A.ground.width].join();let c=still[n];if(!c||c.k!==k){c=c||(still[n]=document.createElement('canvas'));c.width=w;c.height=h;c.k=k;const q=c.getContext('2d',{alpha:n!=='back'});q.imageSmoothingQuality='high';f(q)}return c}
+function keep(n,w,h,f){const k=[SET.id,w,h,VW,oy].join();let c=still[n];if(!c||c.k!==k){c=c||(still[n]=document.createElement('canvas'));c.width=w;c.height=h;c.k=k;const q=c.getContext('2d',{alpha:n!=='back'});q.imageSmoothingQuality='high';f(q)}return c}
 function beachBack(c,VH){            // one big painting, sliding slowly. it never has to repeat
-  const base=oy+GY,i=A.back,row=i.naturalHeight*.762,z=Math.max(base/row,VW*1.12/i.naturalWidth),w=i.naturalWidth*z;
+  const base=oy+GY,i=A.back,row=i.naturalHeight*SET.row,z=Math.max(base/row,VW*1.12/i.naturalWidth),w=i.naturalWidth*z;
   const far=Math.min(.4,(w-VW-4)/(L.goal+700-VW*.4));const x=-Math.max(0,Math.min(w-VW,(c+VW*.62)*far)),low=i.naturalHeight-row;
 const q=px(),pic=keep('back',Math.ceil(w*q),cv.height,b=>{b.scale(q,q);b.drawImage(i,0,0,i.naturalWidth,row+1,0,base-row*z,w,(row+1)*z);b.drawImage(i,0,row,i.naturalWidth,low,0,base,w,Math.max(low*z,VH-base+2))});   // under the ground only the water is stretched
   g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(pic,Math.round(x*q),0);g.restore();
 }
 function beachGround(a,b,c,VH,left,right){
-  const i=A.ground,z=.46,h=i.naturalHeight*z,top=GY-29*z,r=13,X=Math.max(a,c-60),Y=Math.min(b,c+VW+60);if(Y<=X)return;
+  const i=A.ground,z=SET.gz,h=i.naturalHeight*z,top=GY-SET.gt*z,r=13,X=Math.max(a,c-60),Y=Math.min(b,c+VW+60);if(Y<=X)return;
   const q=px(),W2=Math.round(i.naturalWidth*z*q),w=W2/q,y0=GY-40,E=q=>Math.round((q-c)*px());   // two pieces, one mirrored, make the strip that repeats
   const pic=keep('ground',W2*2,Math.max(8,Math.ceil((VH-oy-y0+2)*q)),b=>{b.scale(q,q);b.translate(0,-y0);
-    b.fillStyle='#40281d';b.fillRect(0,top+h-2,w*2,VH);
+    b.fillStyle=SET.earth;b.fillRect(0,top+h-2,w*2,VH);
     for(let n=0;n<2;n++){b.save();b.translate(n*w,top);if(n){b.translate(w,0);b.scale(-1,1)}b.drawImage(i,0,0,w+.7,h);b.restore()}
     // tall screens see deeper: more earth, without the grass, moved half a piece along and darker
-    if(VH-oy>GY+h){const cut=92,H=(i.naturalHeight-cut)*z;for(let n=-1;n<2;n++){b.save();b.translate((n+.5)*w,top+h-3);if(n&1){b.translate(w,0);b.scale(-1,1)}b.drawImage(i,0,cut,i.naturalWidth,i.naturalHeight-cut,0,0,w+.7,H);b.restore()}}
-    const v=b.createLinearGradient(0,GY+h*.7,0,GY+h*1.75);v.addColorStop(0,'rgba(24,12,10,0)');v.addColorStop(1,'rgba(24,12,10,.86)');b.fillStyle=v;b.fillRect(0,GY+h*.7,w*2,VH)});
+    if(!SET.deep&&VH-oy>GY+h){const cut=122,H=(i.naturalHeight-cut)*z,soft=document.createElement('canvas');soft.width=W2*2;soft.height=Math.ceil(H*q);const t=soft.getContext('2d');t.scale(q,q);
+      for(let n=-1;n<2;n++){t.save();t.translate((n+.5)*w,0);if(n&1){t.translate(w,0);t.scale(-1,1)}t.drawImage(i,0,cut,i.naturalWidth,i.naturalHeight-cut,0,0,w+.7,H);t.restore()}
+      const m=t.createLinearGradient(0,0,0,34);m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(1,'#000');t.globalCompositeOperation='destination-in';t.fillStyle=m;t.fillRect(0,0,w*2,H);   // its top melts into the first layer
+      b.drawImage(soft,0,top+h-36,w*2,H)}
+    const v=SET.deep?b.createLinearGradient(0,GY+h*.55,0,top+h-3):b.createLinearGradient(0,GY+h*.7,0,GY+h*1.75);v.addColorStop(0,SET.deep?'rgba(43,21,16,0)':'rgba(24,12,10,0)');v.addColorStop(1,SET.deep?SET.earth:'rgba(24,12,10,.86)');b.fillStyle=v;b.fillRect(0,GY+h*(SET.deep?.55:.7),w*2,VH)});
   const lay=(u,v)=>{u=Math.max(u,c-2);v=Math.min(v,c+VW+2);if(v<=u)return;const Yp=Math.round((oy+y0)*q),e1=E(u),e2=E(v);g.save();g.setTransform(1,0,0,1,0,0);
     for(let n=Math.floor(u/w/2);n*w*2<v;n++){const o=E(0)+n*W2*2,l=Math.max(e1,o),m=Math.min(e2,o+W2*2);if(m>l)g.drawImage(pic,l-o,0,m-l,pic.height,l,Yp,m-l,pic.height)}g.restore()};
   lay(a+(left?r:0),b-(right?r:0));
@@ -534,9 +547,9 @@ function beachGround(a,b,c,VH,left,right){
 }
 function beachSmasher(k,sh){
   if(k.x+k.w<S.cam-30||k.x>S.cam+VW+30)return;
-  const i=A.smasher,z=(k.w+6)/i.naturalWidth,w=i.naturalWidth*z,h=i.naturalHeight*z,x=k.x-3+sh,cut=70*z,p=360*z;
-  g.drawImage(i,0,70,i.naturalWidth,i.naturalHeight-70,x,k.b-h+cut,w,h-cut);
-  let y=k.b-h+cut;for(let n=0;y>S.cy-oy-p&&n<40;n++){g.save();g.translate(x,y+.5);if(n%2)g.translate(0,-p);else g.scale(1,-1);g.drawImage(i,0,70,i.naturalWidth,360,0,0,w,p+.5);g.restore();y-=p}
+  const i=A.smasher,z=(k.w+6)/i.naturalWidth,w=i.naturalWidth*z,h=i.naturalHeight*z,x=k.x-3+sh,[c0,p0]=SET.sm,cut=c0*z,p=p0*z;
+  g.drawImage(i,0,c0,i.naturalWidth,i.naturalHeight-c0,x,k.b-h+cut,w,h-cut);
+  let y=k.b-h+cut;for(let n=0;y>S.cy-oy-p&&n<40;n++){g.save();g.translate(x,y+.5);if(n%2)g.translate(0,-p);else g.scale(1,-1);g.drawImage(i,0,c0,i.naturalWidth,p0,0,0,w,p+.5);g.restore();y-=p}
 }
 function sky(VH){
   if(!K.sky)return;const p=K.sky[L.place],q=g.createLinearGradient(0,0,0,Math.max(60,oy+GY));q.addColorStop(0,p[0]);q.addColorStop(.62,p[1]);q.addColorStop(1,p[2]);g.fillStyle=q;g.fillRect(0,0,VW+2,VH+2);
@@ -564,7 +577,7 @@ function guy(x,y,o){
   else if(o.bump>0&&!calm){const b=Math.sin(o.bump/.28*Math.PI)*.16;g.scale(1-b,1+b*.7);g.rotate(-b*.7)}
   else if(!sq&&!rot&&!wave&&!calm){const b=Math.sin(S.t*4+k)*.03;g.scale(1-b,1+b)}
   g.translate(0,-hop);g.scale(z,z);
-  const rig=you&&ready(),im=rig||ready()&&A['r'+(k%6+1)];
+  const rig=you&&ready(),im=rig||ready()&&A['r'+(FACE[k]+1)];
   if(rig)leader(o,.062/z);
   else if(im)crew(im,o,x,y,1/z);
   else g.drawImage(dress(inky,you?K.you||'#fff':K.body?K.body[k%K.body.length]:'#fff'),(you?2:panic?1:0)*IW,0,IW,IH,-IA,4-IH,IW,IH);
@@ -580,7 +593,7 @@ function guy(x,y,o){
     g.beginPath();g.arc(54.2+Math.cos(b)*(panic?1:4.4)+jit*.4,-113.8+Math.sin(b)*(panic?1:4.4),small,0,7);g.fill()}
     if(panic){g.beginPath();g.ellipse(21,-68,22,30+(sq?0:Math.sin(S.t*30+k)*3),0,0,7);g.fill();g.fillStyle='#fff';for(const q of[-8,8]){g.beginPath();g.moveTo(21+q-6,-95);g.lineTo(21+q+6,-95);g.lineTo(21+q,-80);g.fill()}}
   }
-  if(sleeper){ // nightcap
+  if(sleeper&&!im){ // nightcap
     const w=calm?0:Math.sin(S.t*3+ph)*4;g.fillStyle=INK;g.strokeStyle='#fff';g.lineWidth=4;g.lineJoin='round';
     g.beginPath();g.moveTo(-26,-138);g.quadraticCurveTo(-8,-198,-60,-186+w);g.quadraticCurveTo(22,-222,40,-144);g.closePath();g.fill();g.stroke();
     g.strokeStyle=INK;g.fillStyle='#fff';g.lineWidth=6;g.beginPath();g.arc(-64,-182+w,11,0,7);g.fill();g.stroke();
@@ -633,9 +646,10 @@ function leader(o,q){
   g.save();g.scale(q,q);g.translate(-410,-1420);part('leg',152,1442,310,1545,300,1216-l1-bob*.3,a1,.74);g.restore();
 }
 // The followers, in parts too. Numbers are places on each sheet: a box to cut, the joint inside it, where the joint goes on the body.
+const FACE=[0,1,2,5,4,0,3,1,2,4];   // which drawing each creature gets. number 6 is the sleeper: the only one with a key, and it stops
 const CREW=[{"s":0.348,"ax":895,"foot":1870,"body":[314,530,1483,1721],"bo":1846,"ho":3481,"legs":[[[175,1547,407,1860],[305,1640],665,1650],[[1480,1618,1712,1931],[1610,1711],1200,1650]],"limb":[[[122,577,327,915],[230,672],563,1258],[[1437,577,1648,873],[1507,665],1417,1214]],"eyes":[[860,932,185,185,[987,216,1132,371],1],[1333,930,86,128,[1287,242,1372,358],1]],"head":{"b":[422,106,860,593],"p":[796,588],"sway":0.3},"walk":{"leg":0.7,"lift":55,"bob":34,"roll":0.05,"lean":0.06,"arm":0.6,"up":0.1},"lid":"#8463b0","arms":[0,0],"m":{}},{"s":0.424,"ax":777,"foot":1540,"body":[227,400,1263,1423],"bo":1877,"ho":3245,"legs":[[[485,1484,872,1863],[670,1590],530,1267],[[1480,1552,1867,1931],[1665,1658],1030,1267]],"limb":[[[1393,913,1638,1192],[1450,1000],490,1110],[[1333,512,1636,759],[1395,672],1190,1130]],"eyes":[[680,843,122,122,[965,242,1046,334],1],[1095,765,120,122,[1167,215,1248,310],1]],"head":{"b":[371,75,579,443],"p":[541,432],"sway":0.2},"walk":{"leg":0.42,"lift":60,"bob":14,"roll":0.1,"lean":0.02,"arm":0.35,"up":0},"lid":"#9a73bd","arms":[0,0.55],"m":{},"wave":1},{"s":0.352,"ax":1085,"foot":1851,"body":[430,515,1610,1721],"bo":1769,"ho":3327,"legs":[[[183,1464,447,1835],[335,1570],789,1586],[[1480,1560,1744,1931],[1632,1666],1290,1586]],"limb":[[[67,887,398,1183],[320,980],625,1259],[[1532,589,1838,862],[1600,693],1453,1264]],"eyes":[[972,925,182,182,[1096,406,1160,476],1.35],[1445,920,102,126,[1096,406,1160,476],0.9]],"head":{"b":[253,183,1165,797],"p":[882,592],"sway":0.16},"walk":{"leg":0.75,"lift":60,"bob":42,"roll":0.03,"lean":0.09,"arm":0.3,"up":0.5,"flap":2},"lid":"#a566b3","arms":[0,0],"m":{}},{"s":0.36,"ax":759,"foot":1649,"body":[158,380,1290,1510],"bo":1842,"ho":3262,"legs":[[[264,1519,512,1843],[390,1600],490,1406],[[1480,1607,1728,1931],[1606,1688],940,1406]],"limb":[[[1417,401,1684,681],[1600,490],285,1102],[[1433,987,1746,1280],[1510,1100],1203,1049]],"eyes":[[640,780,161,161,[992,189,1096,302],1],[1112,695,136,148,[1197,147,1291,258],1]],"head":{"b":[277,110,718,421],"p":[555,405],"sway":0,"key":1},"walk":{"leg":0.95,"lift":30,"bob":20,"roll":0,"lean":0.02,"arm":0.75,"up":0.15},"lid":"#93538f","arms":[0,0],"m":{}},{"s":0.348,"ax":1119,"foot":1790,"body":[454,455,1639,1637],"bo":1763,"ho":3231,"legs":[[[240,1425,490,1779],[385,1530],822,1541],[[1480,1577,1730,1931],[1625,1682],1330,1541]],"limb":[[[103,824,415,1169],[330,920],575,1170],[[1492,420,1826,769],[1580,540],1500,1111]],"eyes":[[998,838,186,150,[1041,185,1161,307],1,186,184],[1433,838,70,120,[1041,185,1161,307],0.62,78,126]],"head":{"b":[122,189,905,733],"p":[822,522],"sway":0.2},"walk":{"leg":0.8,"lift":70,"bob":50,"roll":0.07,"lean":0.05,"arm":0.2,"up":1.5,"flap":3},"lid":"#7f62b2","arms":[0,0],"m":{},"back":1},{"s":0.348,"ax":978,"foot":1789,"body":[394,400,1632,1642],"bo":1775,"ho":3260,"legs":[[[317,1579,603,1870],[470,1640],826,1559],[[1471,1590,1734,1838],[1600,1670],1264,1580]],"limb":[[[94,1111,324,1478],[240,1190],747,1167],[[1680,1064,1883,1388],[1745,1160],1572,1150]],"eyes":[[970,945,126,124,[622,149,727,262],1],[1440,895,98,110,[829,115,928,229],1]],"head":{"b":[942,177,1632,551],"p":[975,470],"sway":0.13},"walk":{"leg":0.4,"lift":45,"bob":18,"roll":0.13,"lean":0,"arm":0.3,"up":0.15},"lid":"#b588d0","arms":[0,0],"m":{}}];
 function crew(im,o,x,y,z){
-  const k=o.k||0,d=CREW[k%6],t=S.t,sin=Math.sin,cos=Math.cos,ph=o.ph||0,nap=o.nap&&!o.sq&&!o.rot&&!o.wave,panic=!nap&&(o.rot||o.sq||o.wave||o.scared),gig=o.gig&&!panic,walk=o.on&&!calm&&!nap&&!panic&&!gig,air=(o.air||o.umb)&&!panic;
+  const k=o.k||0,d=CREW[FACE[k]],t=S.t,sin=Math.sin,cos=Math.cos,ph=o.ph||0,nap=o.nap&&!o.sq&&!o.rot&&!o.wave,panic=!nap&&(o.rot||o.sq||o.wave||o.scared),gig=o.gig&&!panic,walk=o.on&&!calm&&!nap&&!panic&&!gig,air=(o.air||o.umb)&&!panic;
   let up=0,land=0;
   if(g.canvas===cv&&playing&&!o.rot){      // remembers its last height, to know if it goes up or down and when it lands
     const m=d.m[k]||(d.m[k]={t,y,v:0,air:0,land:-9});if(t<m.t||t>m.t+.5)Object.assign(m,{v:0,air:0,land:-9});
@@ -733,6 +747,7 @@ function size(){
 }
 function text(t,x,y,px){g.font=`700 ${px}px "Trebuchet MS",Verdana,sans-serif`;g.fillText(t,x,y)}
 function draw(){
+  if(K.art&&!ready()){g.fillStyle='#9fdcec';g.fillRect(0,0,W,H);g.fillStyle=INK;g.textAlign='center';text('Loading',W/2,H/2,20);return}   // the pictures are on their way
   g.save();g.fillStyle='#fff';g.fillRect(0,0,W,H);g.scale(sc,sc);
   // you stand at this part of the screen. In a chase the camera slides back, just enough to show the ball
   const eye0=Math.max(L.eye||(L.hill?.5:.6),S.late?.52:0),eye1=S.balls.some(b=>b.big)?Math.max(eye0,Math.min(.78,476/VW)):eye0;S.eye=(S.eye??eye0)+(eye1-(S.eye??eye0))*.04;
@@ -747,9 +762,9 @@ function draw(){
   for(let[x,t,dy=0]of L.hints){t=mouse&&KEYHINT[t]||t;g.font='700 21px "Trebuchet MS",Verdana,sans-serif';g.strokeStyle=HALO;g.lineWidth=7;g.lineJoin='round';const y=floorY(x)-225+dy;if(K.art)g.globalAlpha=.9;g.strokeText(t,x,y);g.globalAlpha=1;g.fillStyle=WORD;text(t,x,y,21)}
   if(S.late){const t=S.late>1?`The ${S.late} with suitcases need a room`:'The one with the suitcase needs a room',y=floorY(60)-150;g.font='700 19px "Trebuchet MS",Verdana,sans-serif';g.strokeStyle=HALO;g.lineWidth=7;g.strokeText(t,14,y);g.fillStyle=WORD;g.fillText(t,14,y)}
   const art=ready();
-  if(art)g.drawImage(A.hotel,L.goal+13-88,GY-203,174,205);else g.drawImage(dye(end,INK),0,0,346,420,L.goal+11-68,floorY(L.goal)-169,140,170);
-  for(const s of spikes){const h=5+27*s.up+(s.p>1.8&&s.p<2.3?4:0);if(art)g.drawImage(A.spikes,s.x-3,s.y+7-h*1.22,s.w+6,(s.w+6)*A.spikes.naturalHeight/A.spikes.naturalWidth);else g.drawImage(nasty(50),0,50,400,162,s.x,s.y-h,s.w,s.w*.405)}   // the ground hides the rest
-  if(art)for(const b of bridges){const h=b.w*A.bridge.naturalHeight/A.bridge.naturalWidth;if(b.solid){g.globalAlpha=b.p>2.6&&Math.floor(S.t*10)%2?.45:1;g.drawImage(A.bridge,b.x-2,b.y-h*.36,b.w+4,h);g.globalAlpha=1}else{g.strokeStyle='#fff';g.lineWidth=3;g.setLineDash([9,9]);g.strokeRect(b.x+4,b.y,b.w-8,20);g.setLineDash([])}}
+  if(art)g.drawImage(A.hotel,L.goal+SET.ho[0],GY+SET.ho[1],SET.ho[2],SET.ho[3]);else g.drawImage(dye(end,INK),0,0,346,420,L.goal+11-68,floorY(L.goal)-169,140,170);
+  for(const s of spikes){const h=5+27*s.up+(s.p>1.8&&s.p<2.3?4:0);if(art)g.drawImage(A.spikes,s.x-3,s.y+SET.sp[0]-h*SET.sp[1],s.w+6,(s.w+6)*A.spikes.naturalHeight/A.spikes.naturalWidth);else g.drawImage(nasty(50),0,50,400,162,s.x,s.y-h,s.w,s.w*.405)}   // the ground hides the rest
+  if(art)for(const b of bridges){const h=b.w*A.bridge.naturalHeight/A.bridge.naturalWidth;if(b.solid){g.globalAlpha=b.p>2.6&&Math.floor(S.t*10)%2?.45:1;g.drawImage(A.bridge,b.x-2,b.y-h*SET.br,b.w+4,h);g.globalAlpha=1}else{g.strokeStyle='#fff';g.lineWidth=3;g.setLineDash([9,9]);g.strokeRect(b.x+4,b.y,b.w-8,20);g.setLineDash([])}}
   for(const v of vents){
     g.fillStyle=INK;g.fillRect(v.x,v.y-5,v.w,6);
     const h=v.up?74*v.up:v.p>1.9?16:0;if(h)for(let i=0;i<3;i++)flame(v.x+11+i*17,v.y-3,22,h*(i===1?1:.78),i+v.x);
@@ -804,12 +819,12 @@ function draw(){
   for(const t of tiles){
     const gone=t.solid?0:t.t-2,sh=t.solid&&t.t>=0&&!calm?Math.sin(S.t*80+t.x)*2:0,y=t.y+sh+gone*gone*900;
     if(gone>1.2)continue;
-    girder(t.x+1,y,t.w-2,t.h);
-    if(t.t>=0){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(t.x+24,y+1);g.lineTo(t.x+31,y+8);g.lineTo(t.x+26,y+17);g.moveTo(t.x+31,y+8);g.lineTo(t.x+43,y+6);g.lineTo(t.x+47,y+17);g.stroke();g.strokeStyle=INK;g.lineWidth=3}
+    if(art&&A.tile)g.drawImage(A.tile,t.x,y-1,t.w,t.w*A.tile.height/A.tile.width);else girder(t.x+1,y,t.w-2,t.h);
+    if(t.t>=0){g.strokeStyle=art?INK:'#fff';g.lineWidth=2;g.beginPath();g.moveTo(t.x+24,y+1);g.lineTo(t.x+31,y+8);g.lineTo(t.x+26,y+17);g.moveTo(t.x+31,y+8);g.lineTo(t.x+43,y+6);g.lineTo(t.x+47,y+17);g.stroke();g.strokeStyle=INK;g.lineWidth=3}
   }
   if(L.balls){g.fillStyle=INK;{const y=floorY(L.balls.x)-330;g.fillRect(L.balls.x-28,y-1700,56,1700)}
     for(const b of S.balls){g.save();g.translate(b.x,b.y);g.rotate(b.x/b.r);if(L.place===2){g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.arc(0,0,b.r-1,0,7);g.fill();g.stroke();g.lineWidth=2;for(const a of[.4,2.4,4.4]){g.beginPath();g.arc(0,0,b.r*.55,a,a+1);g.stroke()}}else g.drawImage(nasty(50),410,50,160,160,-b.r,-b.r,b.r*2,b.r*2);g.restore()}}
-  for(const b of S.balls)if(b.big){g.save();g.translate(b.x,b.y);g.rotate(b.x/b.r);g.drawImage(nasty(50),410,50,160,160,-b.r,-b.r,b.r*2,b.r*2);g.restore()}
+  for(const b of S.balls)if(b.big){g.save();g.translate(b.x,b.y);g.rotate(b.x/b.r);if(art&&A.ball)g.drawImage(A.ball,-b.r-1,-b.r-1,b.r*2+2,b.r*2+2);else g.drawImage(nasty(50),410,50,160,160,-b.r,-b.r,b.r*2,b.r*2);g.restore()}
   for(const b of S.bits)if(b.rock){g.fillStyle=INK;g.fillRect(b.x,b.y,9,9)}else if(b.hoop)hoop(b.x,b.y,1);else guy(b.x,b.y,{you:b.you,k:b.k,rot:b.r,sq:b.sq,wave:b.wave});
   if(S.msg){g.fillStyle=WORD;text('You are the next one now',S.msg.x,S.msg.y-108-(1.3-S.msg.l)*20,20)}
   g.restore();
@@ -1005,13 +1020,14 @@ $('mute').onclick=e=>{wake();muted=!muted;const b=e.currentTarget;b.style.textDe
 
 // ---------- loop ----------
 addEventListener('resize',size);size();menu();
-if(painted)play(0);
+if(painted)play(LEVELS.findIndex(l=>'#'+l.id===location.hash));
 if(location.hash==='#party')startParty();   // a peek at the ending
 let last=0,acc=0;
 function frame(n){
   if(painted&&playing&&ready()&&last&&n-last<250){      // two seconds of slow frames: draw fewer pixels
     seen++;if(n-last>24)slow++;if(seen>=90){if(slow>45&&soft>.5){soft=Math.max(.5,Math.min(soft,Math.sqrt(cv.width*cv.height/3.2e6))*.8);size()}seen=slow=0}}
   acc+=Math.min(.1,(n-last)/1000||0);last=n;
+  if(K.art&&!ready())acc=0;
   if(!window.__hold)while(acc>=DT){step();acc-=DT}
   if(party)partyDraw(Math.min(.05,party.last?(n-party.last)/1000:0)),party.last=n;else{draw();windows()}requestAnimationFrame(frame);
 }
