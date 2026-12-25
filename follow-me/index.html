@@ -41,7 +41,7 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 #photo{display:none;width:100%;margin:0 0 14px;border:3px solid #000;-webkit-touch-callout:default;-webkit-user-select:auto}
 #photo.on{display:block}
 #photo.on~h1{font-size:34px}#photo.on~p{margin-bottom:12px}#end .card{padding:16px 18px}
-[hidden]{display:none!important}#top #mute{font-size:20px;text-decoration-thickness:3px}.keys{display:none}@media(hover:hover) and (pointer:fine){.keys{display:block}.thumb{display:none}}
+[hidden]{display:none!important}#look{position:fixed;z-index:9;left:6px;top:70px;min-height:40px;width:auto;padding:0 12px;font-size:14px;background:#fff;color:#000;border:2.5px solid #000}#top #mute{font-size:20px;text-decoration-thickness:3px}.keys{display:none}@media(hover:hover) and (pointer:fine){.keys{display:block}.thumb{display:none}}
 </style></head><body>
 <canvas id="c" aria-label="Follow Me game"></canvas>
 <div id="top"><button id="mute" aria-label="Sound on">♪</button><button id="again">Restart</button><button id="out">Exit</button></div>
@@ -502,8 +502,8 @@ function dress(im,col){
 const nasty=y=>dye(props,y>40?K.bad||INK:INK,'#fff',y>40?1:0);   // spikes and balls, or the harmless girder
 function wear(i){K=LOOKS[i]||LOOKS[0];INK=K.ink||'#000';HALO=K.halo||'#fff';WORD=K.word||INK}
 // ---------- the painted Beach ----------
-const A={};if(painted)for(const n of['back','ground','smasher','crate','bridge','spikes','hotel']){A[n]=new Image();A[n].src='beach/'+n+'.webp'}
-const ready=()=>K.art&&Object.values(A).every(i=>i.naturalWidth);
+const A={};if(painted)for(const n of['back','ground','smasher','crate','bridge','spikes','hotel','leader','c1','c2','c3','c4','c5','c6']){A[n]=new Image();A[n].src='beach/'+n+'.webp'}
+var queue=0;const ready=()=>K.art&&Object.values(A).every(i=>i.naturalWidth);
 function beachBack(c,VH){            // one big painting, sliding slowly. it never has to repeat
   const base=oy+GY,i=A.back,row=i.naturalHeight*.762,z=Math.max(base/row,VW*1.12/i.naturalWidth),w=i.naturalWidth*z;
   const far=Math.min(.4,(w-VW-4)/(L.goal+700-VW*.4));const x=-Math.max(0,Math.min(w-VW,(c+VW*.62)*far)),low=i.naturalHeight-row;
@@ -553,8 +553,12 @@ function guy(x,y,o){
   else if(o.bump>0&&!calm){const b=Math.sin(o.bump/.28*Math.PI)*.16;g.scale(1-b,1+b*.7);g.rotate(-b*.7)}
   else if(!sq&&!rot&&!wave&&!calm){const b=Math.sin(S.t*4+k)*.03;g.scale(1-b,1+b)}
   g.translate(0,-hop);g.scale(z,z);
-  g.drawImage(dress(inky,you?K.you||'#fff':K.body?K.body[k%K.body.length]:'#fff'),(you?2:panic?1:0)*IW,0,IW,IH,-IA,4-IH,IW,IH);
-  if(!you){
+  const im=ready()&&(you?A.leader:A['c'+(queue||k%6+1)]);
+  if(im){                                   // cx: middle of the body, in parts of the picture's width
+    const cx=you?.44:[.47,.5,.56,.5,.62,.45][(queue||k%6+1)-1],q=(you?.2:.23)/z*(you?1:.92+(k*7%5)*.04);
+    g.drawImage(im,-im.naturalWidth*cx*q,5-im.naturalHeight*q,im.naturalWidth*q,im.naturalHeight*q);
+  }else g.drawImage(dress(inky,you?K.you||'#fff':K.body?K.body[k%K.body.length]:'#fff'),(you?2:panic?1:0)*IW,0,IW,IH,-IA,4-IH,IW,IH);
+  if(!you&&!im){
     // pupils: the big one wanders, the small one never agrees with it
     const t=S.t*.7+k*1.7;let a=Math.floor(t)*2.4+k,b=a+2.2+k;
     if(wave)a=b=-1.57;else if(gig&&!scared)a=b=.1;
@@ -578,7 +582,7 @@ function guy(x,y,o){
     for(const q of[-13,6,25]){g.beginPath();g.moveTo(6+w,-97);g.quadraticCurveTo(6+w+(q-6)*.9,-86,q+w,-63);g.stroke()}}
   if(burn)for(let i=0;i<3;i++)flame(-14+i*14,-26-(i===1?12:0),17,30,i+k);
   if(nap){g.fillStyle=INK;g.strokeStyle='#fff';g.lineWidth=4;g.textAlign='center';for(let i=0;i<3;i++){const u=(S.t*.45+i/3)%1;g.globalAlpha=Math.min(1,(1-u)*3);g.font=`700 ${12+u*13}px "Trebuchet MS",Verdana,sans-serif`;const X=16+u*20+Math.sin(u*7)*4,Y=-52-u*48;g.strokeText('z',X,Y);g.fillText('z',X,Y)}g.globalAlpha=1}
-  if(you){const f=Math.sin(S.t*8)*2.5;g.strokeStyle='#fff';g.lineWidth=8;g.lineJoin=g.lineCap='round';g.beginPath();g.moveTo(26,-42);g.lineTo(26,-90);g.lineTo(62,-77+f);g.lineTo(26,-63);g.stroke();
+  if(you&&!im){const f=Math.sin(S.t*8)*2.5;g.strokeStyle='#fff';g.lineWidth=8;g.lineJoin=g.lineCap='round';g.beginPath();g.moveTo(26,-42);g.lineTo(26,-90);g.lineTo(62,-77+f);g.lineTo(26,-63);g.stroke();
     g.fillStyle=g.strokeStyle=K.flag||INK;g.lineWidth=3.6;g.lineJoin=g.lineCap='round';g.beginPath();g.moveTo(26,-56);g.lineTo(26,-90);g.stroke();g.beginPath();g.moveTo(26,-90);g.lineTo(62,-77+f);g.lineTo(26,-63);g.closePath();g.fill();g.stroke()}
   if(ring)hoop(3,-15,1);
   if(cook){g.save();g.translate(24,-22);g.rotate(calm?-.5:-.5+Math.sin(S.t*2.4)*.08);g.strokeStyle='#fff';g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(-6,0);g.lineTo(26,0);g.stroke();g.strokeStyle=INK;g.lineWidth=2.6;g.stroke();g.fillStyle='#fff';g.lineWidth=2.4;g.beginPath();g.roundRect(20,-7,16,14,5);g.fill();g.stroke();g.restore()}
@@ -922,7 +926,11 @@ $('mute').onclick=e=>{wake();muted=!muted;const b=e.currentTarget;b.style.textDe
 
 // ---------- loop ----------
 addEventListener('resize',size);size();menu();
-if(painted)play(0);
+queue=0;          // 0: all six, or one of them ten times
+if(painted){
+  play(0);const names=['All six','Spring','Plunger','Flower','Key','Party','Bell'],b=document.createElement('button');b.id='look';document.body.append(b);
+  const put=()=>b.textContent='Creatures: '+names[queue]+' ›';put();b.onclick=()=>{queue=(queue+1)%7;put();b.blur()};addEventListener('keydown',e=>{if(e.code==='KeyC')b.onclick()});
+}
 if(location.hash==='#party')startParty();   // a peek at the ending
 let last=0,acc=0;
 function frame(n){
@@ -931,6 +939,6 @@ function frame(n){
   if(party)partyDraw(Math.min(.05,party.last?(n-party.last)/1000:0)),party.last=n;else{draw();windows()}requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__game={startParty,hopAll,get party(){return party},LEVELS,get hotel(){return hotel},rooms,guests,windows,get trip(){return trip},travel,get S(){return S},get L(){return L},get h(){return{vents,jets,crushers,spikes,bridges,tiles}},step,draw,play,jump,run:v=>keys.run=v};
+window.__game={startParty,hopAll,get party(){return party},set queue(n){queue=n},LEVELS,get hotel(){return hotel},rooms,guests,windows,get trip(){return trip},travel,get S(){return S},get L(){return L},get h(){return{vents,jets,crushers,spikes,bridges,tiles}},step,draw,play,jump,run:v=>keys.run=v};
 }
 </script></body></html>
