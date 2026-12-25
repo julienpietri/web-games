@@ -6,17 +6,17 @@ Both games are prototypes and still changing.
 
 ## Follow Me
 
-[![Follow Me: the start screen with its two modes, and a queue of silly creatures chased by a giant ball](images/follow-me.png)](https://julienpietri.github.io/web-games/follow-me/)
+[![Follow Me: the start screen with its two modes, and a queue of silly purple creatures following their grumpy pink leader](images/follow-me.png)](https://julienpietri.github.io/web-games/follow-me/)
 
 **[Play Follow Me](https://julienpietri.github.io/web-games/follow-me/)**
 
 You're on holiday with ten little creatures who copy everything you do, a moment too late. Your jump was perfect. Theirs won't be. Get as many as you can to the hotel.
 
-- **Phone:** hold to run, let go to stop, flick up to jump.
+- **Phone:** hold to run, let go to stop, flick up to jump, or tap with your other thumb.
 - **Computer:** hold the right arrow to run, Space to jump, R to restart.
-- **The Hotel:** eight levels, one at a time, on the beach, in the ruins, in the snow and on a volcano (which still has placeholder drawings). Everyone you save gets a room for good, and more guests open more levels. Left someone behind? Go back: they're the ones with the suitcases. Fill all 80 rooms and there's a party on the roof. Save all ten in one run and the level gets a star.
+- **The Hotel:** eight levels, one at a time, on the beach, in the ruins, in the snow and on a volcano. Everyone you save gets a room for good, and more guests open more levels. Left someone behind? Go back: they're the ones with the suitcases. Fill all 80 rooms and there's a party on the roof. Save all ten in one run and the level gets a star.
 - **The Full Trip:** four levels in a row with the same ten creatures. Whoever you lose is gone for good, and there's a holiday photo at the end, if the photographer survives.
-- Watch out for the one in the nightcap, the one with the camera, the one with the rubber ring, and the one who loves fire.
+- Watch out for the one who keeps falling asleep, the one with the camera, the one with the rubber ring, and the one who loves fire.
 
 ## Pétanque
 
