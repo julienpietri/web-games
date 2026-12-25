@@ -45,7 +45,7 @@ button:focus-visible{outline:3px solid #000;outline-offset:2px}
 </style></head><body>
 <canvas id="c" aria-label="Follow Me game"></canvas>
 <div id="top"><button id="mute" aria-label="Sound on">♪</button><button id="again">Restart</button><button id="out">Exit</button></div>
-<div class="ov on" id="menu"><div class="card"><h1>Follow Me</h1><p class="thumb">Hold to run. Let go to stop. Flick up to jump. They copy you, late.</p><p class="keys">Hold the right arrow to run, let go to stop, Space to jump. They copy you, late.</p><div id="lv"></div></div></div>
+<div class="ov on" id="menu"><div class="card"><h1>Follow Me</h1><p class="thumb">Hold to run. Let go to stop. Flick up to jump, or tap with your other thumb. They copy you, late.</p><p class="keys">Hold the right arrow to run, let go to stop, Space to jump. They copy you, late.</p><div id="lv"></div></div></div>
 <div class="ov" id="end"><div class="card"><img id="photo" alt=""><h1 id="et"></h1><canvas id="row"></canvas><p id="ep"></p><div><button id="sh">Send the photo</button><button id="nx">Next level</button><button id="eb">Again</button><button id="mn" class="alt">The hotel</button></div></div></div>
 <script>
 {
@@ -57,7 +57,7 @@ const GAP=.125;      // seconds between followers when fully stretched
 const TIGHT=.55;     // how close the queue gets when you stand still
 const SHOVE=95,SHOVES=5; // how hard they bump you when you stop on ice, and how many of them do it
 const PHOTO=4,SLEEPER=6;   // who they are on The Full Trip
-const FLICK=24;      // how many pixels of upward thumb movement count as a jump
+const FLICK=13;      // how many pixels of upward thumb movement count as a jump
 
 // ---------- levels ----------
 // ground: [from,to]  crushers/spikes: [x,offset]  bridges: [x,width]  tiles: [x,how many]
@@ -66,7 +66,7 @@ const LEVELS=[
 {id:'beach',place:0,need:0,name:'Beach',mood:'Easy',goal:3330,
   ground:[[-500,700],[785,1500],[1590,2300],[2560,3900]],boxes:[[2795,76,48]],ledges:[],
   crushers:[[1290,0],[1980,1],[3060,1.7]],spikes:[[1000,0]],bridges:[[2300,260]],tiles:[],
-  hints:[[190,'Hold to run'],[560,'Flick up to jump'],[930,'Let go to stop'],[930,'They queue up. Leave room!',26],[2130,'This bridge comes and goes']]},
+  hints:[[190,'Hold to run'],[560,'Flick up to jump'],[560,'or tap with your other thumb',26],[930,'Let go to stop'],[930,'They queue up. Leave room!',26],[2130,'This bridge comes and goes']]},
  {id:'ruins',place:1,need:5,name:'Ruins',mood:'Medium',goal:4170,sleeper:6,
   ground:[[-500,620],[715,1590],[1850,2290],[2385,3260],[3500,4700]],boxes:[],ledges:[],
   crushers:[[430,0],[1270,1.2],[2630,0],[2950,1.7],[3565,1]],spikes:[[960,0],[2100,.6],[3930,0]],bridges:[[3260,240]],tiles:[[1590,4]],
@@ -118,7 +118,7 @@ const floorY=x=>L.hill?hillAt(x).y:GY;
 
 const $=i=>document.getElementById(i), cv=$('c');
 let g=cv.getContext('2d'), trip=null;   // trip: {at: level, who: [creatures still alive], t: seconds}
-const mouse=matchMedia('(hover:hover) and (pointer:fine)').matches,KEYHINT={'Hold to run':'Hold the right arrow','Flick up to jump':'Space to jump'};
+const mouse=matchMedia('(hover:hover) and (pointer:fine)').matches,KEYHINT={'Hold to run':'Hold the right arrow','Flick up to jump':'Space to jump','or tap with your other thumb':''};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let S,L,li=0,ground,boxes,ledges,crushers,spikes,bridges,tiles,dyn,vents,jets;
 let keys={},muted=false,ac=null,best={},playing=false;
@@ -243,7 +243,7 @@ function player(){
     const ice=icy(p.x+PW/2);if(ice&&run)w*=1.15;
     const a=(ice?run?300:190:ACC)*DT;p.vx+=Math.max(-a,Math.min(a,w-p.vx));p.fell=p.umb=false;
   }
-  S.buf-=DT;S.coy=p.on?.09:S.coy-DT;
+  S.buf-=DT;S.coy=p.on?(touch?.14:.09):S.coy-DT;
   // every jump is the same jump: always forward, always as far
   if(S.buf>0&&S.coy>0&&!S.done){p.vy=-JUMP;p.vx=Math.max(SPEED,p.vx);p.on=false;S.coy=S.buf=0;S.started=true;tone(240,520,.12,'square',.04)}
   p.vy=Math.min(p.vy+GRAV*DT,1100);
@@ -474,10 +474,10 @@ function step(){
 }
 
 // ---------- drawing ----------
-// ---------- looks: 0 is the black and white game, 1 the painted one (Beach, Ruins and Temple so far, at #beach, #ruins and #temple) ----------
+// ---------- looks: 0 is the black and white game, 1 the painted one (so far: #beach, #ruins, #tide, #temple) ----------
 const LOOKS=[{name:'Black and white'},
   {name:'Painted',ink:'#2a1712',body:['#8a4be0','#ab74f5','#6f35c9'],you:'#ff5fa8',flag:'#e5322d',halo:'#2a1712',word:'#fff',art:1}];
-const painted=/^#(beach|ruins|temple)$/.test(location.hash);
+const painted=/^#(beach|ruins|tide|temple)$/.test(location.hash);
 let K=LOOKS[0],INK='#000',HALO='#fff',WORD='#000';
 const dyed=new Map();
 function sheet(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return c}
@@ -507,7 +507,7 @@ function wear(i){K=LOOKS[i]||LOOKS[0];INK=K.ink||'#000';HALO=K.halo||'#fff';WORD
 const SETS={
   beach:{dir:'beach',row:.762,gz:.46,gt:29,sm:[70,360],sp:[7,1.22],br:.36,ho:[-75,-203,174,205],earth:'#40281d'},
   ruins:{dir:'ruins',row:.838,gz:.455,gt:47,sm:[0,270],sp:[3,1.5],br:.02,ho:[-86,-217,194,220],earth:'#2b1510',deep:1,more:['ball','tile']}};
-SETS.temple={...SETS.ruins,row:.845};
+SETS.temple={...SETS.ruins,row:.845};SETS.tide={...SETS.beach,row:.765};
 const A={},PIC={},CAST=['r1','r2','r3','r4','r5','r6','p-body','p-spring','p-armf','p-armb','p-flag','p-leg','p-leg2','p-eye1','p-eye2'];let SET=null,wanted=[],okay=0;
 function fetchPic(n){              // bitmaps: decoded once, quick to draw
   if(PIC[n]!==undefined)return;PIC[n]=0;const i=new Image(),use=b=>{b.naturalWidth=b.width;b.naturalHeight=b.height;PIC[n]=b};
@@ -524,18 +524,52 @@ function beachBack(c,VH){            // one big painting, sliding slowly. it nev
 const q=px(),pic=keep('back',Math.ceil(w*q),cv.height,b=>{b.scale(q,q);b.drawImage(i,0,0,i.naturalWidth,row+1,0,base-row*z,w,(row+1)*z);b.drawImage(i,0,row,i.naturalWidth,low,0,base,w,Math.max(low*z,VH-base+2))});   // under the ground only the water is stretched
   g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(pic,Math.round(x*q),0);g.restore();
 }
-function beachGround(a,b,c,VH,left,right){
-  const i=A.ground,z=SET.gz,h=i.naturalHeight*z,top=GY-SET.gt*z,r=13,X=Math.max(a,c-60),Y=Math.min(b,c+VW+60);if(Y<=X)return;
-  const q=px(),W2=Math.round(i.naturalWidth*z*q),w=W2/q,y0=GY-40,E=q=>Math.round((q-c)*px());   // two pieces, one mirrored, make the strip that repeats
-  const pic=keep('ground',W2*2,Math.max(8,Math.ceil((VH-oy-y0+2)*q)),b=>{b.scale(q,q);b.translate(0,-y0);
-    b.fillStyle=SET.earth;b.fillRect(0,top+h-2,w*2,VH);
+function earth(VH){                 // the strip of ground that repeats
+  const i=A.ground,z=SET.gz,h=i.naturalHeight*z,top=GY-SET.gt*z,D=VH-oy+(L.hill?130:0);
+  const q=px(),W2=Math.round(i.naturalWidth*z*q),w=W2/q,y0=GY-40;   // two pieces, one mirrored, make the strip that repeats
+  const pic=keep('ground',W2*2,Math.max(8,Math.ceil((D-y0+2)*q)),b=>{b.scale(q,q);b.translate(0,-y0);
+    b.fillStyle=SET.earth;b.fillRect(0,top+h-2,w*2,D);
     for(let n=0;n<2;n++){b.save();b.translate(n*w,top);if(n){b.translate(w,0);b.scale(-1,1)}b.drawImage(i,0,0,w+.7,h);b.restore()}
     // tall screens see deeper: more earth, without the grass, moved half a piece along and darker
-    if(!SET.deep&&VH-oy>GY+h){const cut=122,H=(i.naturalHeight-cut)*z,soft=document.createElement('canvas');soft.width=W2*2;soft.height=Math.ceil(H*q);const t=soft.getContext('2d');t.scale(q,q);
+    if(!SET.deep&&D>GY+h){const cut=122,H=(i.naturalHeight-cut)*z,soft=document.createElement('canvas');soft.width=W2*2;soft.height=Math.ceil(H*q);const t=soft.getContext('2d');t.scale(q,q);
       for(let n=-1;n<2;n++){t.save();t.translate((n+.5)*w,0);if(n&1){t.translate(w,0);t.scale(-1,1)}t.drawImage(i,0,cut,i.naturalWidth,i.naturalHeight-cut,0,0,w+.7,H);t.restore()}
       const m=t.createLinearGradient(0,0,0,34);m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(1,'#000');t.globalCompositeOperation='destination-in';t.fillStyle=m;t.fillRect(0,0,w*2,H);   // its top melts into the first layer
       b.drawImage(soft,0,top+h-36,w*2,H)}
-    const v=SET.deep?b.createLinearGradient(0,GY+h*.55,0,top+h-3):b.createLinearGradient(0,GY+h*.7,0,GY+h*1.75);v.addColorStop(0,SET.deep?'rgba(43,21,16,0)':'rgba(24,12,10,0)');v.addColorStop(1,SET.deep?SET.earth:'rgba(24,12,10,.86)');b.fillStyle=v;b.fillRect(0,GY+h*(SET.deep?.55:.7),w*2,VH)});
+    const v=SET.deep?b.createLinearGradient(0,GY+h*.55,0,top+h-3):b.createLinearGradient(0,GY+h*.7,0,GY+h*1.75);v.addColorStop(0,SET.deep?'rgba(43,21,16,0)':'rgba(24,12,10,0)');v.addColorStop(1,SET.deep?SET.earth:'rgba(24,12,10,.86)');b.fillStyle=v;b.fillRect(0,GY+h*(SET.deep?.55:.7),w*2,D)});
+  return{pic,q,w,W2,y0}
+}
+// Slopes: every straight piece of the hill is the same strip, slanted. Two points at the same x are the side of a hole.
+function beachHill(c,VH){
+  const{pic,q,w,y0}=earth(VH),P=L.hill,r=13,snap=x=>Math.round(x*q)/q,big=2600;
+  for(let i=0;i<P.length-1;i++){
+    let[a,h]=P[i],[b,k]=P[i+1];if(a===b||h<-500&&k<-500)continue;
+    const m=(k-h)/(b-a),L1=i>0&&P[i-1][0]===a&&P[i-1][1]<h,R1=i<P.length-2&&P[i+2][0]===b&&P[i+2][1]<k,y=x=>GY-h-m*(x-a);
+    if(i===P.length-2)b=Math.max(b,9000);
+    if(b<c-50||a>c+VW+50)continue;const u=snap(Math.max(a,c-60)),v=snap(Math.min(b,c+VW+60));
+    g.save();g.beginPath();
+    if(L1&&a>c-50){g.moveTo(a,y(a)+big);g.lineTo(a,y(a)+r);g.quadraticCurveTo(a,y(a)-1,a+r,y(a+r)-2);g.lineTo(a+r,y(a)-60)}else{g.moveTo(u,y(u)+big);g.lineTo(u,y(u)-60)}
+    if(R1&&b<c+VW+50){g.lineTo(b-r,y(b)-60);g.lineTo(b-r,y(b-r)-2);g.quadraticCurveTo(b,y(b)-1,b,y(b)+r);g.lineTo(b,y(b)+big)}else{g.lineTo(v,y(v)-60);g.lineTo(v,y(v)+big)}
+    g.closePath();g.clip();
+    g.transform(1,-m,0,1,0,-h+m*a);
+    for(let n=Math.floor(u/w/2);n*w*2<v;n++)g.drawImage(pic,n*w*2,y0,w*2,pic.height/q);
+    g.restore();
+    for(const[on,x,d]of[[L1,a,1],[R1,b,-1]])if(on&&x>c-40&&x<c+VW+40){const Y=y(x);
+      const s=g.createLinearGradient(x,0,x+d*34,0);s.addColorStop(0,'rgba(24,12,10,.55)');s.addColorStop(1,'rgba(24,12,10,0)');g.fillStyle=s;g.fillRect(Math.min(x,x+d*34),Y+r,34,VH);
+      g.strokeStyle=INK;g.lineWidth=3.4;g.lineCap='round';g.beginPath();g.moveTo(x,Y+VH);g.lineTo(x,Y+r);g.quadraticCurveTo(x,Y-1,x+d*r,y(x+d*r)-2);g.stroke()}
+  }
+}
+function beachSea(c,VH,y,w){         // the tide: see-through water with foam on top
+  const top=x=>y+w(x,0),X0=Math.floor((c-20)/12)*12,X1=c+VW+30;
+  g.beginPath();g.moveTo(X0,GY+VH);for(let x=X0;x<X1;x+=12)g.lineTo(x,top(x));g.lineTo(X1,GY+VH);g.closePath();
+  const f=g.createLinearGradient(0,y,0,y+150);f.addColorStop(0,'rgba(64,176,178,.8)');f.addColorStop(.4,'rgba(34,122,146,.86)');f.addColorStop(1,'rgba(22,66,104,.92)');g.fillStyle=f;g.fill();
+  const line=(d,W,C)=>{g.strokeStyle=C;g.lineWidth=W;g.lineJoin=g.lineCap='round';g.beginPath();for(let x=X0;x<X1;x+=12)g.lineTo(x,top(x)+d);g.stroke()};
+  line(0,9,'#1c4a5e');line(1,5,'#f4fbf4');
+  g.fillStyle='#f4fbf4';for(let x=X0-X0%46;x<X1;x+=46){g.beginPath();g.ellipse(x,top(x)+4,13,5+2*Math.sin(x),0,0,7);g.fill()}
+  g.strokeStyle='rgba(244,251,244,.55)';g.lineWidth=2.4;for(let k=1;k<3;k++)for(let x=X0-X0%96+k*40;x<X1;x+=96){const Y=y+8+k*13+w(x,k);g.beginPath();g.moveTo(x,Y);g.quadraticCurveTo(x+14,Y-6,x+30,Y);g.stroke()}
+}
+function beachGround(a,b,c,VH,left,right){
+  const r=13;if(Math.min(b,c+VW+60)<=Math.max(a,c-60))return;
+  const{pic,q,w,W2,y0}=earth(VH),E=q=>Math.round((q-c)*px());
   const lay=(u,v)=>{u=Math.max(u,c-2);v=Math.min(v,c+VW+2);if(v<=u)return;const Yp=Math.round((oy+y0)*q),e1=E(u),e2=E(v);g.save();g.setTransform(1,0,0,1,0,0);
     for(let n=Math.floor(u/w/2);n*w*2<v;n++){const o=E(0)+n*W2*2,l=Math.max(e1,o),m=Math.min(e2,o+W2*2);if(m>l)g.drawImage(pic,l-o,0,m-l,pic.height,l,Yp,m-l,pic.height)}g.restore()};
   lay(a+(left?r:0),b-(right?r:0));
@@ -607,7 +641,7 @@ function guy(x,y,o){
   if(nap){g.fillStyle=INK;g.strokeStyle='#fff';g.lineWidth=4;g.textAlign='center';for(let i=0;i<3;i++){const u=(S.t*.45+i/3)%1;g.globalAlpha=Math.min(1,(1-u)*3);g.font=`700 ${12+u*13}px "Trebuchet MS",Verdana,sans-serif`;const X=16+u*20+Math.sin(u*7)*4,Y=-52-u*48;g.strokeText('z',X,Y);g.fillText('z',X,Y)}g.globalAlpha=1}
   if(you&&!im){const f=Math.sin(S.t*8)*2.5;g.strokeStyle='#fff';g.lineWidth=8;g.lineJoin=g.lineCap='round';g.beginPath();g.moveTo(26,-42);g.lineTo(26,-90);g.lineTo(62,-77+f);g.lineTo(26,-63);g.stroke();
     g.fillStyle=g.strokeStyle=K.flag||INK;g.lineWidth=3.6;g.lineJoin=g.lineCap='round';g.beginPath();g.moveTo(26,-56);g.lineTo(26,-90);g.stroke();g.beginPath();g.moveTo(26,-90);g.lineTo(62,-77+f);g.lineTo(26,-63);g.closePath();g.fill();g.stroke()}
-  if(ring)hoop(3,-15,1);
+  if(ring)im?ringOn(2,-9):hoop(3,-15,1);
   if(cook){g.save();g.translate(24,-22);g.rotate(calm?-.5:-.5+Math.sin(S.t*2.4)*.08);g.strokeStyle='#fff';g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(-6,0);g.lineTo(26,0);g.stroke();g.strokeStyle=INK;g.lineWidth=2.6;g.stroke();g.fillStyle='#fff';g.lineWidth=2.4;g.beginPath();g.roundRect(20,-7,16,14,5);g.fill();g.stroke();g.restore()}
   if(bag){g.save();g.translate(sleeper?-14:-3,sleeper?-62:-51);g.rotate(calm?0:Math.sin(S.t*5+k)*.08);g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=2.6;g.beginPath();g.arc(0,-15,4.5,Math.PI,0);g.stroke();g.beginPath();g.roundRect(-11,-15,22,16,3);g.fill();g.stroke();g.fillStyle=INK;g.fillRect(-6,-15,3,16);g.fillRect(4,-15,3,16);g.restore()}
   if(photo){g.strokeStyle='#fff';g.lineWidth=2;g.fillStyle=INK;g.beginPath();g.roundRect(8,-24,18,14,3);g.fill();g.stroke();g.beginPath();g.arc(25,-17,5.4,0,7);g.fill();g.stroke();
@@ -683,7 +717,12 @@ function crew(im,o,x,y,z){
   if(!d.back)arm(0,L);
   g.restore();
 }
+function ringOn(x,y,all){           // the painted one: red and white, only the front half shows when somebody wears it
+  const p=()=>{g.beginPath();g.ellipse(x,y,27,10,0,all?0:-.12,all?7:Math.PI+.12)};g.save();g.lineCap='round';
+  p();g.strokeStyle=INK;g.lineWidth=15;g.stroke();p();g.strokeStyle='#fff6ea';g.lineWidth=10.5;g.stroke();g.lineCap='butt';p();g.strokeStyle='#e5322d';g.setLineDash([11,11]);g.lineDashOffset=5;g.stroke();g.restore();
+}
 function hoop(x,y,z){ // rubber ring
+  if(ready())return ringOn(x,y,1);
   g.save();g.translate(x,y);g.scale(z,z);g.lineCap='butt';g.strokeStyle=INK;g.lineWidth=13;g.beginPath();g.ellipse(0,0,21,7,0,0,7);g.stroke();g.strokeStyle='#fff';g.lineWidth=8;g.stroke();
   g.strokeStyle=INK;g.setLineDash([9,9]);g.stroke();g.setLineDash([]);g.restore();
 }
@@ -759,10 +798,10 @@ function draw(){
   g.translate(-c,oy-S.cy);
   if(!props.naturalWidth||!end.naturalWidth){g.restore();return}
   g.textAlign='center';g.fillStyle=INK;
-  for(let[x,t,dy=0]of L.hints){t=mouse&&KEYHINT[t]||t;g.font='700 21px "Trebuchet MS",Verdana,sans-serif';g.strokeStyle=HALO;g.lineWidth=7;g.lineJoin='round';const y=floorY(x)-225+dy;if(K.art)g.globalAlpha=.9;g.strokeText(t,x,y);g.globalAlpha=1;g.fillStyle=WORD;text(t,x,y,21)}
+  for(let[x,t,dy=0]of L.hints){t=mouse?KEYHINT[t]??t:t;g.font='700 21px "Trebuchet MS",Verdana,sans-serif';g.strokeStyle=HALO;g.lineWidth=7;g.lineJoin='round';const y=floorY(x)-225+dy;if(K.art)g.globalAlpha=.9;g.strokeText(t,x,y);g.globalAlpha=1;g.fillStyle=WORD;text(t,x,y,21)}
   if(S.late){const t=S.late>1?`The ${S.late} with suitcases need a room`:'The one with the suitcase needs a room',y=floorY(60)-150;g.font='700 19px "Trebuchet MS",Verdana,sans-serif';g.strokeStyle=HALO;g.lineWidth=7;g.strokeText(t,14,y);g.fillStyle=WORD;g.fillText(t,14,y)}
   const art=ready();
-  if(art)g.drawImage(A.hotel,L.goal+SET.ho[0],GY+SET.ho[1],SET.ho[2],SET.ho[3]);else g.drawImage(dye(end,INK),0,0,346,420,L.goal+11-68,floorY(L.goal)-169,140,170);
+  if(art)g.drawImage(A.hotel,L.goal+SET.ho[0],floorY(L.goal)+SET.ho[1],SET.ho[2],SET.ho[3]);else g.drawImage(dye(end,INK),0,0,346,420,L.goal+11-68,floorY(L.goal)-169,140,170);
   for(const s of spikes){const h=5+27*s.up+(s.p>1.8&&s.p<2.3?4:0);if(art)g.drawImage(A.spikes,s.x-3,s.y+SET.sp[0]-h*SET.sp[1],s.w+6,(s.w+6)*A.spikes.naturalHeight/A.spikes.naturalWidth);else g.drawImage(nasty(50),0,50,400,162,s.x,s.y-h,s.w,s.w*.405)}   // the ground hides the rest
   if(art)for(const b of bridges){const h=b.w*A.bridge.naturalHeight/A.bridge.naturalWidth;if(b.solid){g.globalAlpha=b.p>2.6&&Math.floor(S.t*10)%2?.45:1;g.drawImage(A.bridge,b.x-2,b.y-h*SET.br,b.w+4,h);g.globalAlpha=1}else{g.strokeStyle='#fff';g.lineWidth=3;g.setLineDash([9,9]);g.strokeRect(b.x+4,b.y,b.w-8,20);g.setLineDash([])}}
   for(const v of vents){
@@ -789,12 +828,14 @@ function draw(){
   if(S.bonk){const b=S.bonk,q=1-b.l/.22;g.strokeStyle=INK;g.lineWidth=4;g.lineCap='round';g.beginPath();for(const a of[-2.5,-2,-1.57,-1.1,-.6]){g.moveTo(b.x+Math.cos(a)*(14+q*10),b.y-8+Math.sin(a)*(14+q*10));g.lineTo(b.x+Math.cos(a)*(28+q*18),b.y-8+Math.sin(a)*(28+q*18))}g.stroke()}
   if(L.tide&&S.sea>-24){
     const y=GY-S.sea,X0=Math.floor((c-20)/36)*36,lava=L.tide.lava,w=(x,q)=>calm?0:Math.sin(x*.045+S.t*2.6+q)*4;
+    if(art&&!lava)beachSea(c,VH,y,w);else{
     g.beginPath();g.moveTo(X0,GY+60);for(let x=X0;x<c+VW+40;x+=12)g.lineTo(x,y+w(x,0));g.lineTo(c+VW+40,GY+60);g.closePath();
     g.globalAlpha=lava?1:.86;g.fillStyle=lava?K.lava||INK:K.sea||'#fff';g.fill();g.globalAlpha=1;g.strokeStyle=INK;g.lineWidth=4;g.lineJoin='round';g.stroke();
     g.strokeStyle=lava?'#fff':INK;g.lineWidth=2.2;for(let r=0;r<3;r++)for(let x=X0+r*24;x<c+VW+40;x+=84){const Y=y+13+r*14+w(x,r);g.beginPath();g.moveTo(x,Y);g.quadraticCurveTo(x+11,Y-7,x+22,Y);g.quadraticCurveTo(x+33,Y+6,x+42,Y);g.stroke()}
-    if(lava)for(let x=X0-X0%108;x<c+VW+40;x+=108)if(GY-S.sea<floorY(x)-6)flame(x,y+w(x,0)+4,20,26,x);
+    if(lava)for(let x=X0-X0%108;x<c+VW+40;x+=108)if(GY-S.sea<floorY(x)-6)flame(x,y+w(x,0)+4,20,26,x)}
   }
-  if(L.hill){
+  if(L.hill&&art)beachHill(c,VH);
+  else if(L.hill){
     const P=L.hill,top=S.cy-oy;g.save();g.beginPath();g.moveTo(-4000,GY+2500);g.lineTo(-4000,GY-P[0][1]);for(const[x,h]of P)g.lineTo(x,GY-h);g.lineTo(9000,GY-P[P.length-1][1]);g.lineTo(9000,GY+2500);g.closePath();g.fillStyle=K.ground||INK;g.fill();
     if(specks.naturalWidth){g.clip();g.globalAlpha=K.specks||1;const w=2172*.6,h=360;for(let y=Math.floor(top/h)*h;y<top+VH;y+=h)for(let x=Math.floor((c-20)/w)*w;x<c+VW;x+=w)g.drawImage(specks,0,0,2172,600,x+(y/h%2)*0,y,w,h)}
     g.restore();
@@ -826,7 +867,7 @@ function draw(){
     for(const b of S.balls){g.save();g.translate(b.x,b.y);g.rotate(b.x/b.r);if(L.place===2){g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.arc(0,0,b.r-1,0,7);g.fill();g.stroke();g.lineWidth=2;for(const a of[.4,2.4,4.4]){g.beginPath();g.arc(0,0,b.r*.55,a,a+1);g.stroke()}}else g.drawImage(nasty(50),410,50,160,160,-b.r,-b.r,b.r*2,b.r*2);g.restore()}}
   for(const b of S.balls)if(b.big){g.save();g.translate(b.x,b.y);g.rotate(b.x/b.r);if(art&&A.ball)g.drawImage(A.ball,-b.r-1,-b.r-1,b.r*2+2,b.r*2+2);else g.drawImage(nasty(50),410,50,160,160,-b.r,-b.r,b.r*2,b.r*2);g.restore()}
   for(const b of S.bits)if(b.rock){g.fillStyle=INK;g.fillRect(b.x,b.y,9,9)}else if(b.hoop)hoop(b.x,b.y,1);else guy(b.x,b.y,{you:b.you,k:b.k,rot:b.r,sq:b.sq,wave:b.wave});
-  if(S.msg){g.fillStyle=WORD;text('You are the next one now',S.msg.x,S.msg.y-108-(1.3-S.msg.l)*20,20)}
+  if(S.msg){if(art){g.font='700 20px "Trebuchet MS",Verdana,sans-serif';g.textAlign='center';g.strokeStyle=HALO;g.lineWidth=7;g.lineJoin='round';g.strokeText('You are the next one now',S.msg.x,S.msg.y-108-(1.3-S.msg.l)*20)}g.fillStyle=WORD;text('You are the next one now',S.msg.x,S.msg.y-108-(1.3-S.msg.l)*20,20)}
   g.restore();
   if(K.grain){const id='grain';if(!dyed.has(id))dyed.set(id,sheet(6,6,q=>{q.fillStyle='#fbeed3';q.globalAlpha=.34;q.beginPath();q.arc(3,3,1.15,0,7);q.fill()}));g.fillStyle=g.createPattern(dyed.get(id),'repeat');g.fillRect(0,0,W,H)}
   if(!playing)return;   // no score behind the menus
@@ -946,11 +987,11 @@ function partyDraw(dt){
 }
 
 // ---------- one thumb: hold = run, let go = stop, flick up = jump ----------
-const jump=()=>{S.buf=.13};
+let touch=0;const jump=()=>{S.buf=touch?.2:.13};   // a thumb is slower than a key: it may be a little early or late
 const wake=()=>{if(!ac)try{ac=new(window.AudioContext||webkitAudioContext)()}catch{}ac?.resume?.()};
 let thumb=null,ref=0,lastY=0,lastT=0,armed=true;
 cv.addEventListener('pointerdown',e=>{
-  wake();e.preventDefault();if(party)return hopAll();if(!playing||S.fin)return;
+  wake();touch=e.pointerType!=='mouse';e.preventDefault();if(party)return hopAll();if(!playing||S.fin)return;
   if(thumb!==null){jump();return}          // a second finger also jumps
   thumb=e.pointerId;keys.run=1;ref=lastY=e.clientY;lastT=e.timeStamp;armed=true;
   try{cv.setPointerCapture(thumb)}catch{}
@@ -968,7 +1009,7 @@ for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventList
 addEventListener('contextmenu',e=>e.preventDefault());
 const RUN=['ArrowRight','KeyD'],JMP=['Space','ArrowUp','KeyW','KeyZ'];
 addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey)return;wake();
+  if(e.ctrlKey||e.metaKey||e.altKey)return;wake();touch=0;
   if(party){if(JMP.includes(e.code)){if(!e.repeat)hopAll();e.preventDefault()}return}
   if(!playing)return;
   if(e.code==='KeyR'){if(!trip)reset();return}
