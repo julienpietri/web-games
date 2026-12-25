@@ -502,29 +502,38 @@ function dress(im,col){
 const nasty=y=>dye(props,y>40?K.bad||INK:INK,'#fff',y>40?1:0);   // spikes and balls, or the harmless girder
 function wear(i){K=LOOKS[i]||LOOKS[0];INK=K.ink||'#000';HALO=K.halo||'#fff';WORD=K.word||INK}
 // ---------- the painted Beach ----------
-const A={};if(painted)for(const n of['back','ground','smasher','crate','bridge','spikes','hotel','r1','r2','r3','r4','r5','r6','p-body','p-spring','p-armf','p-armb','p-flag','p-leg','p-leg2','p-eye1','p-eye2']){A[n]=new Image();A[n].src='beach/'+n+'.webp'}
-const ready=()=>K.art&&Object.values(A).every(i=>i.naturalWidth);
+const A={};if(painted)for(const n of['back','ground','smasher','crate','bridge','spikes','hotel','r1','r2','r3','r4','r5','r6','p-body','p-spring','p-armf','p-armb','p-flag','p-leg','p-leg2','p-eye1','p-eye2']){const i=A[n]=new Image();i.onload=()=>{if(self.createImageBitmap)createImageBitmap(i).then(b=>{b.naturalWidth=b.width;b.naturalHeight=b.height;A[n]=b},()=>{});loaded++};i.src='beach/'+n+'.webp'}   // bitmaps: decoded once, quick to draw
+var loaded,parts=Object.keys(A).length;loaded=loaded||0;
+const ready=()=>K.art&&parts&&loaded>=parts;
+// The scenery is painted once at the size of the screen, then only moved. px = real pixels for one game unit.
+const px=()=>cv.width/VW,still={};
+function keep(n,w,h,f){const k=[w,h,VW,oy,A.back.width,A.ground.width].join();let c=still[n];if(!c||c.k!==k){c=c||(still[n]=document.createElement('canvas'));c.width=w;c.height=h;c.k=k;const q=c.getContext('2d',{alpha:n!=='back'});q.imageSmoothingQuality='high';f(q)}return c}
 function beachBack(c,VH){            // one big painting, sliding slowly. it never has to repeat
   const base=oy+GY,i=A.back,row=i.naturalHeight*.762,z=Math.max(base/row,VW*1.12/i.naturalWidth),w=i.naturalWidth*z;
   const far=Math.min(.4,(w-VW-4)/(L.goal+700-VW*.4));const x=-Math.max(0,Math.min(w-VW,(c+VW*.62)*far)),low=i.naturalHeight-row;
-  g.drawImage(i,0,0,i.naturalWidth,row+1,x,base-row*z,w,(row+1)*z);g.drawImage(i,0,row,i.naturalWidth,low,x,base,w,Math.max(low*z,VH-base+2));   // under the ground only the water is stretched
+const q=px(),pic=keep('back',Math.ceil(w*q),cv.height,b=>{b.scale(q,q);b.drawImage(i,0,0,i.naturalWidth,row+1,0,base-row*z,w,(row+1)*z);b.drawImage(i,0,row,i.naturalWidth,low,0,base,w,Math.max(low*z,VH-base+2))});   // under the ground only the water is stretched
+  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(pic,Math.round(x*q),0);g.restore();
 }
 function beachGround(a,b,c,VH,left,right){
-  const i=A.ground,z=.46,w=i.naturalWidth*z,h=i.naturalHeight*z,top=GY-29*z,r=13,X=Math.max(a,c-60),Y=Math.min(b,c+VW+60);if(Y<=X)return;
-  g.save();g.beginPath();g.moveTo(a,GY+VH);g.lineTo(a,GY+(left?r:-40));if(left)g.quadraticCurveTo(a,GY-1,a+r,GY-2);
-  g.lineTo(a+(left?r:0),GY-40);g.lineTo(b-(right?r:0),GY-40);if(right){g.lineTo(b-r,GY-2);g.quadraticCurveTo(b,GY-1,b,GY+r)}g.lineTo(b,GY+VH);g.closePath();g.clip();
-  g.fillStyle='#40281d';g.fillRect(X,top+h-2,Y-X,VH);
-  for(let n=Math.floor(X/w);n*w<Y;n++){g.save();g.translate(n*w,top);if(n&1){g.translate(w,0);g.scale(-1,1)}g.drawImage(i,0,0,w+.7,h);g.restore()}
-  // tall screens see deeper: more earth, without the grass, moved half a piece along and darker
-  if(VH-oy>GY+h){const cut=92,H=(i.naturalHeight-cut)*z;for(let n=Math.floor(X/w-.5);(n+.5)*w<Y;n++){g.save();g.translate((n+.5)*w,top+h-3);if(n&1){g.translate(w,0);g.scale(-1,1)}g.drawImage(i,0,cut,i.naturalWidth,i.naturalHeight-cut,0,0,w+.7,H);g.restore()}}
-  const q=g.createLinearGradient(0,GY+h*.7,0,GY+h*1.75);q.addColorStop(0,'rgba(24,12,10,0)');q.addColorStop(1,'rgba(24,12,10,.86)');g.fillStyle=q;g.fillRect(X,GY+h*.7,Y-X,VH);
-  g.restore();
-  for(const[on,x,d]of[[left,a,1],[right,b,-1]])if(on){            // the cut side of a hole: a shadow and an outline
+  const i=A.ground,z=.46,h=i.naturalHeight*z,top=GY-29*z,r=13,X=Math.max(a,c-60),Y=Math.min(b,c+VW+60);if(Y<=X)return;
+  const q=px(),W2=Math.round(i.naturalWidth*z*q),w=W2/q,y0=GY-40,E=q=>Math.round((q-c)*px());   // two pieces, one mirrored, make the strip that repeats
+  const pic=keep('ground',W2*2,Math.max(8,Math.ceil((VH-oy-y0+2)*q)),b=>{b.scale(q,q);b.translate(0,-y0);
+    b.fillStyle='#40281d';b.fillRect(0,top+h-2,w*2,VH);
+    for(let n=0;n<2;n++){b.save();b.translate(n*w,top);if(n){b.translate(w,0);b.scale(-1,1)}b.drawImage(i,0,0,w+.7,h);b.restore()}
+    // tall screens see deeper: more earth, without the grass, moved half a piece along and darker
+    if(VH-oy>GY+h){const cut=92,H=(i.naturalHeight-cut)*z;for(let n=-1;n<2;n++){b.save();b.translate((n+.5)*w,top+h-3);if(n&1){b.translate(w,0);b.scale(-1,1)}b.drawImage(i,0,cut,i.naturalWidth,i.naturalHeight-cut,0,0,w+.7,H);b.restore()}}
+    const v=b.createLinearGradient(0,GY+h*.7,0,GY+h*1.75);v.addColorStop(0,'rgba(24,12,10,0)');v.addColorStop(1,'rgba(24,12,10,.86)');b.fillStyle=v;b.fillRect(0,GY+h*.7,w*2,VH)});
+  const lay=(u,v)=>{u=Math.max(u,c-2);v=Math.min(v,c+VW+2);if(v<=u)return;const Yp=Math.round((oy+y0)*q),e1=E(u),e2=E(v);g.save();g.setTransform(1,0,0,1,0,0);
+    for(let n=Math.floor(u/w/2);n*w*2<v;n++){const o=E(0)+n*W2*2,l=Math.max(e1,o),m=Math.min(e2,o+W2*2);if(m>l)g.drawImage(pic,l-o,0,m-l,pic.height,l,Yp,m-l,pic.height)}g.restore()};
+  lay(a+(left?r:0),b-(right?r:0));
+  for(const[on,x,d]of[[left,a,1],[right,b,-1]])if(on&&x>c-40&&x<c+VW+40){g.save();g.beginPath();g.moveTo(x,GY+VH);g.lineTo(x,GY+r);g.quadraticCurveTo(x,GY-1,x+d*r,GY-2);g.lineTo(x+d*(r+1),GY-2);g.lineTo(x+d*(r+1),GY+VH);g.closePath();g.clip();lay(Math.min(x,x+d*(r+1)),Math.max(x,x+d*(r+1)));g.restore()}
+  for(const[on,x,d]of[[left,a,1],[right,b,-1]])if(on&&x>c-40&&x<c+VW+40){            // the cut side of a hole: a shadow and an outline
     const s=g.createLinearGradient(x,0,x+d*34,0);s.addColorStop(0,'rgba(24,12,10,.55)');s.addColorStop(1,'rgba(24,12,10,0)');g.fillStyle=s;g.fillRect(Math.min(x,x+d*34),GY+r,34,VH);
     g.strokeStyle=INK;g.lineWidth=3.4;g.lineCap='round';g.beginPath();g.moveTo(x,GY+VH);g.lineTo(x,GY+r);g.quadraticCurveTo(x,GY-1,x+d*r,GY-2);g.stroke();
   }
 }
 function beachSmasher(k,sh){
+  if(k.x+k.w<S.cam-30||k.x>S.cam+VW+30)return;
   const i=A.smasher,z=(k.w+6)/i.naturalWidth,w=i.naturalWidth*z,h=i.naturalHeight*z,x=k.x-3+sh,cut=70*z,p=360*z;
   g.drawImage(i,0,70,i.naturalWidth,i.naturalHeight-70,x,k.b-h+cut,w,h-cut);
   let y=k.b-h+cut;for(let n=0;y>S.cy-oy-p&&n<40;n++){g.save();g.translate(x,y+.5);if(n%2)g.translate(0,-p);else g.scale(1,-1);g.drawImage(i,0,70,i.naturalWidth,360,0,0,w,p+.5);g.restore();y-=p}
@@ -593,7 +602,7 @@ function guy(x,y,o){
   g.restore();
 }
 // The leader is made of parts. Numbers are places on Julien's sheet; (410,1420) is the ground between his feet.
-const part=(n,x0,y0,px,py,x,y,rot=0,sc=1)=>{const i=A['p-'+n];g.save();g.translate(x,y);g.rotate(rot);g.scale(sc,sc);g.drawImage(i,x0-px,y0-py,i.naturalWidth/.42,i.naturalHeight/.42);g.restore()};
+const part=(n,x0,y0,px,py,x,y,rot=0,sc=1)=>{const i=A['p-'+n];g.save();g.translate(x,y);g.rotate(rot);g.scale(sc,sc);g.drawImage(i,x0-px,y0-py,i.naturalWidth/.2,i.naturalHeight/.2);g.restore()};
 const boss={on:0,still:0,land:-9,air:0,t:0};   // what he was doing, so he can land, get bored and look back
 function leader(o,q){
   const t=S.t,ph=o.ph||0,sin=Math.sin,walk=o.on&&!calm,air=o.air||o.umb,panic=o.rot||o.sq||o.wave,vy=air&&playing?S.p.vy:0;
@@ -603,7 +612,7 @@ function leader(o,q){
   const s=sin(ph),c=Math.cos(ph),fl=calm?0:sin(t*42);
   // legs: how far each one swings, and how high it lifts
   let a1=0,a2=0,l1=0,l2=0,bob=0,lean=0,armB=2.2,armF=0,spr=0,ex=0,ey=0;
-  if(walk){a1=s*.72;a2=-s*.72;l1=Math.max(0,c)*34;l2=Math.max(0,-c)*34;bob=Math.abs(c)*26;lean=.07+sin(ph*2)*.025;armB+=-s*.5;armF=sin(ph*2)*.07;spr=sin(ph*2+1.1)*.26}
+  if(walk){a1=s*.72;a2=-s*.72;l1=Math.max(0,c)*34;l2=Math.max(0,-c)*34;bob=Math.abs(c)*26;lean=.07+sin(ph*2)*.025;armB+=-s*.5;armF=sin(ph*2)*.07;spr=sin(ph*2+1.1)*.15}
   else if(panic){a1=fl*.8;a2=-fl*.8;armB=3.6+fl*.5;armF=-.5+fl*.3;spr=fl*.5;ey=-14}
   else if(air){a1=up>0?-.75:.5;a2=up>0?.3:-.65;l1=l2=up>0?26:0;armB=up>0?2.9:4.1+(calm?0:sin(t*26)*.16);armF=up>0?.12:-.34;lean=up*.07;spr=-up*.5;ey=up>0?-16:18}
   else if(!calm){const b=sin(t*3.2);bob=b*5;armB+=b*.05;spr=sin(t*3.2+.8)*.05;if(bored>1.1){a2=Math.max(0,sin(t*9))*-.3;ex=-1}}   // taps his foot and looks back at the others
@@ -613,8 +622,8 @@ function leader(o,q){
   part('leg2',152,1442,310,1545,515,1212-l2-bob*.3,a2,.74);
   g.translate(410,1300);g.rotate(lean);g.translate(-410,-1300-bob);
   // far arm and flag. the flag hangs on the hand
-  g.save();g.translate(716,872);g.rotate(armF);g.scale(.84,.84);g.save();g.translate(205,-108);g.rotate(calm?0:sin(t*5)*.03-armF*.4);g.scale(1.42,1.42);g.translate(-1289,-1458);g.drawImage(A['p-flag'],838,888,A['p-flag'].naturalWidth/.42,A['p-flag'].naturalHeight/.42);g.restore();
-  g.drawImage(A['p-armf'],778-835,538-773,A['p-armf'].naturalWidth/.42,A['p-armf'].naturalHeight/.42);g.restore();
+  g.save();g.translate(716,872);g.rotate(armF);g.scale(.84,.84);g.save();g.translate(205,-108);g.rotate(calm?0:sin(t*5)*.03-armF*.4);g.scale(1.42,1.42);g.translate(-1289,-1458);g.drawImage(A['p-flag'],838,888,A['p-flag'].naturalWidth/.2,A['p-flag'].naturalHeight/.2);g.restore();
+  g.drawImage(A['p-armf'],778-835,538-773,A['p-armf'].naturalWidth/.2,A['p-armf'].naturalHeight/.2);g.restore();
   part('spring',136,312,328,512,328,520,spr);
   part('body',72,500,0,0,0,0);
   if(bored>1.1&&!panic&&!air&&!walk&&!calm)ex=-Math.min(1,(bored-1.1)*6);else if(!panic)ex=.62;
@@ -641,7 +650,7 @@ function crew(im,o,x,y,z){
   else if(air){a1=up>0?-.6:.5;a2=up>0?.35:-.6;l1=l2=up>0?28:0;const w=calm||up>0?0:sin(t*26+k)*.25;L+=up>0?.7:1.5+w;Q-=up>0?.7:1.5-w;h=-up*d.head.sway*1.7;lean=up*.08;turn=t*9;look=up>0?-1:1}
   else if(!nap){L+=br*.06;Q-=br*.06;if(d.wave&&(t+k)%5<1.3&&!calm)Q-=.5+sin(t*14)*.35}
   if(land)h+=sin(land*16)*d.head.sway*1.4*land;
-  const q=.115*d.s*(.92+(k*7%5)*.04)*z,put=(b,p,x,y,r=0,sx=1,off=0)=>{g.save();g.translate(x,y);g.rotate(r);g.scale(sx,1);g.drawImage(im,b[0]*.26,(b[1]+off)*.26,(b[2]-b[0])*.26,(b[3]-b[1])*.26,b[0]-p[0],b[1]-p[1],b[2]-b[0],b[3]-b[1]);g.restore()};
+  const q=.115*d.s*(.92+(k*7%5)*.04)*z,put=(b,p,x,y,r=0,sx=1,off=0)=>{g.save();g.translate(x,y);g.rotate(r);g.scale(sx,1);g.drawImage(im,b[0]*.15,(b[1]+off)*.15,(b[2]-b[0])*.15,(b[3]-b[1])*.15,b[0]-p[0],b[1]-p[1],b[2]-b[0],b[3]-b[1]);g.restore()};
   g.save();g.translate(0,5);g.scale(q*(1+land*.15),q*(1-land*.18));if(air)g.scale(1-Math.abs(up)*.04,1+Math.abs(up)*.05);g.translate(-d.ax,-d.foot);
   const leg=(n,a,l)=>{const v=d.legs[n];put(v[0],v[1],v[2],v[3]-l-bob*.3,a)},arm=(n,a)=>{const v=d.limb[n];put(v[0],v[1],v[2],v[3],a)};
   leg(1,a2,l2);leg(0,a1,l1);
@@ -653,7 +662,7 @@ function crew(im,o,x,y,z){
   const shut=nap||!calm&&!panic&&(t*.9+k*.77)%3.7<.12;
   d.eyes.forEach((e,n)=>{const[ex,ey,rx,ry,pb,ps]=e,A2=n?b:a,sc=ps*(panic?.6:1),pw=(pb[2]-pb[0])/2*sc,pt=(pb[3]-pb[1])/2*sc,m=panic?.25:.8,jx=panic&&!calm?sin(t*60+k+n)*8:0;
     if(shut){g.fillStyle=d.lid;g.strokeStyle='#3a1f45';g.lineWidth=16;g.lineCap='round';g.beginPath();g.ellipse(ex,ey,(e[6]||rx)*1.06,(e[7]||ry)*1.06,0,0,7);g.fill();g.beginPath();g.ellipse(ex,ey+ry*.1,rx*.86,ry*.5,0,.1,3.04);g.stroke();return}
-    g.save();g.translate(ex+cos(A2)*Math.max(0,rx-pw)*m+jx,ey+sin(A2)*Math.max(0,ry-pt)*m);g.scale(sc,sc);g.drawImage(im,pb[0]*.26,pb[1]*.26,(pb[2]-pb[0])*.26,(pb[3]-pb[1])*.26,(pb[0]-pb[2])/2,(pb[1]-pb[3])/2,pb[2]-pb[0],pb[3]-pb[1]);g.restore()});
+    g.save();g.translate(ex+cos(A2)*Math.max(0,rx-pw)*m+jx,ey+sin(A2)*Math.max(0,ry-pt)*m);g.scale(sc,sc);g.drawImage(im,pb[0]*.15,pb[1]*.15,(pb[2]-pb[0])*.15,(pb[3]-pb[1])*.15,(pb[0]-pb[2])/2,(pb[1]-pb[3])/2,pb[2]-pb[0],pb[3]-pb[1]);g.restore()});
   const e=d.head;
   if(e.key){const w=calm?1:cos(turn*.5);g.save();g.translate(e.p[0],e.p[1]);g.rotate(-.2);g.scale(Math.abs(w)<.16?(w<0?-.16:.16):w,1);g.rotate(.2);put(e.b,e.p,0,0,0,1,d.ho);g.restore()}   // the key turns while he moves
   else put(e.b,e.p,e.p[0],e.p[1],h,1,d.ho);
@@ -717,9 +726,9 @@ function girder(x,y,w,h){          // the riveted ends keep their shape, the mid
   const pr=nasty(0);const z=h/48,e=28*z,m=w-2*e,mw=Math.min(784,m/z);
   g.drawImage(pr,28,0,mw,48,x+e-.3,y,m+.6,h);g.drawImage(pr,0,0,28,48,x,y,e,h);g.drawImage(pr,812,0,28,48,x+w-e,y,e,h);
 }
-let W,H,sc,VW,oy;
+let W,H,sc,VW,oy,soft=1,slow=0,seen=0;   // soft: how much of the sharpness is left on a slow device
 function size(){
-  const d=Math.min(2.5,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;
+  W=innerWidth;H=innerHeight;let d=Math.min(2.5,devicePixelRatio||1);if(painted)d=Math.min(d,Math.max(Math.min(d,.75),Math.sqrt(3.2e6/(W*H))*soft));cv.width=Math.round(W*d);cv.height=Math.round(H*d);
   VW=Math.max(470,Math.min(1000,620*W/H))*(L?.zoom||1);sc=W/VW;oy=H/sc*(H>W?.66:.76)-GY;g.setTransform(d,0,0,d,0,0);
 }
 function text(t,x,y,px){g.font=`700 ${px}px "Trebuchet MS",Verdana,sans-serif`;g.fillText(t,x,y)}
@@ -728,7 +737,7 @@ function draw(){
   // you stand at this part of the screen. In a chase the camera slides back, just enough to show the ball
   const eye0=Math.max(L.eye||(L.hill?.5:.6),S.late?.52:0),eye1=S.balls.some(b=>b.big)?Math.max(eye0,Math.min(.78,476/VW)):eye0;S.eye=(S.eye??eye0)+(eye1-(S.eye??eye0))*.04;
   const want=S.p.x-VW*S.eye;S.cam+=(want-S.cam)*(Math.abs(want-S.cam)>1500?1:.12);
-  const c=S.cam,VH=H/sc;
+  const c=ready()?Math.round(S.cam*px())/px():S.cam,VH=H/sc;
   if(L.hill){ // the camera climbs with you, and looks down before a cliff
     const y=S.p.y+PH-GY+(S.p.on?(S.p.x>L.cliff-190&&S.p.x<L.cliff?150:0):S.p.fell?70:0);S.cy+=(y-S.cy)*(Math.abs(y-S.cy)>900?1:.09)}
   paper(c,VH);
@@ -754,6 +763,7 @@ function draw(){
   const onIce=(x,on)=>on&&icy(x+PW/2),sliding=!keys.run&&!S.done&&S.p.vx>20&&onIce(S.p.x,S.p.on),spin=keys.run&&S.p.vx<190&&onIce(S.p.x,S.p.on);
   const tilt=(x,on)=>L.hill&&on?-Math.atan(hillAt(x+PW/2).k)*.8:0;
   const into=(x,y,o)=>{              // smaller and fainter as they walk in
+    if(art&&(x<c-90||x>c+VW+70))return;
     const e=Math.max(0,Math.min(1,(x-L.goal+50)/44));if(!e)return guy(x,y,o);
     const q=1-.4*e,X=x+PW/2,Y=y+PH;g.save();g.globalAlpha=1-e*e*.9;g.translate(X,Y);g.scale(q,q);g.translate(-X,-Y);guy(x,y,o);g.restore()};
   // first in line first, so every face stays visible
@@ -999,6 +1009,8 @@ if(painted)play(0);
 if(location.hash==='#party')startParty();   // a peek at the ending
 let last=0,acc=0;
 function frame(n){
+  if(painted&&playing&&ready()&&last&&n-last<250){      // two seconds of slow frames: draw fewer pixels
+    seen++;if(n-last>24)slow++;if(seen>=90){if(slow>45&&soft>.5){soft=Math.max(.5,Math.min(soft,Math.sqrt(cv.width*cv.height/3.2e6))*.8);size()}seen=slow=0}}
   acc+=Math.min(.1,(n-last)/1000||0);last=n;
   if(!window.__hold)while(acc>=DT){step();acc-=DT}
   if(party)partyDraw(Math.min(.05,party.last?(n-party.last)/1000:0)),party.last=n;else{draw();windows()}requestAnimationFrame(frame);
