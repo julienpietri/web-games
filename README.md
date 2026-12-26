@@ -16,6 +16,7 @@ You're on holiday with ten little creatures who copy everything you do, a moment
 - **Computer:** hold the right arrow to run, Space to jump, R to restart.
 - **The Hotel:** eight levels, one at a time, on the beach, in the ruins, in the snow and on a volcano. Everyone you save gets a room for good, and more guests open more levels. Left someone behind? Go back: they're the ones with the suitcases. Fill all 80 rooms and there's a party on the roof. Save all ten in one run and the level gets a star.
 - **The Full Trip:** four levels in a row with the same ten creatures. Whoever you lose is gone for good, and there's a holiday photo at the end, if the photographer survives.
+- **On the tube:** open it once with internet and it keeps working without. On a phone you can add it to your home screen.
 - Watch out for the one who keeps falling asleep, the one with the camera, the one with the rubber ring, and the one who loves fire.
 
 ## Pétanque
