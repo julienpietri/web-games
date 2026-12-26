@@ -195,7 +195,7 @@ const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 
 // ---------- sound ----------
 // Every sound is a file in sounds/. To change one, replace the file and keep its name.
-const VOICES={jump:3,panic:3,fall:0,squash:2,burn:0,snore:0,oof:3,giggle:2,saved:3,boss:3,bossdie:0,slam:0,whoosh:0},VO={};
+const VOICES={jump:3,panic:3,fall:0,squash:2,burn:0,snore:0,oof:3,giggle:2,saved:3,boss:2,wait:0,bossdie:0,step:3,mumble:5,slam:0,whoosh:0},VO={};
 const files=n=>VOICES[n]?Array.from({length:VOICES[n]},(_,i)=>n+(i+1)):[n];
 let out=null,air=null,airOf='';
 function soundOn(){                    // after the first touch: browsers keep quiet until then
@@ -236,6 +236,17 @@ function tone(f,f2,d,type='square',v=.05,at=0,band=0){
   a.gain.setValueAtTime(.0001,n);a.gain.linearRampToValueAtTime(v,n+.015);a.gain.exponentialRampToValueAtTime(.0001,n+d);
   if(band){const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.setValueAtTime(band,n);b.frequency.linearRampToValueAtTime(band*(.6+Math.random()),n+d);b.Q.value=4;o.connect(b);b.connect(a)}else o.connect(a);
   a.connect(out);o.start(n);o.stop(n+d+.02);
+}
+// feet and small talk, only while they walk
+const FEET=[.9,1,.62,1.15];           // sand, stone, snow, ash
+function stroll(){
+  const w=S.f.filter(f=>f.moving&&f.on&&!f.in&&f.x>S.cam-20);
+  if(w.length&&!S.over){
+    if((S.feet=(S.feet||0)-DT)<=0){S.feet=.155-w.length*.0075+Math.random()*.03;const f=w[Math.floor(Math.random()*w.length)];say('step',f.k,.24+Math.random()*.08,0,f.x,0,FEET[L.place]||1)}
+    const t=w.filter(f=>!f.scared&&!f.burn);if(t.length&&(S.chat=(S.chat??.9)-DT)<=0){S.chat=1.5+Math.random()*1.9;const f=t[Math.floor(Math.random()*t.length)];say('mumble',f.k,.27,0,f.x)}
+  }
+  S.idle=S.started&&!S.done&&!S.over&&S.p.on&&Math.abs(S.p.vx)<10?(S.idle||0)+DT:0;
+  if(S.idle>1.6&&S.idle-DT<=1.6)say('wait',-1,.4,5000,S.p.x);      // the leader is not a patient man
 }
 const said={};
 const quiet=(k,ms)=>{const n=performance.now();if(n-(said[k]||-1e9)<ms)return true;said[k]=n;return false};
@@ -528,7 +539,7 @@ function finish(){
   setTimeout(()=>{if(S.fin&&playing)$('end').classList.add('on')},S.over?700:0);
 }
 function step(){
-  S.t+=DT;world();if(playing)bubble();
+  S.t+=DT;world();if(playing){bubble();stroll()}
   if(!S.over){
     if(S.started&&!S.done)S.run+=DT;
     player();
