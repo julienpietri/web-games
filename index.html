@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Small browser games</title>
+<meta name="description" content="Free games to play in the browser, on a phone or a computer.">
+<meta property="og:title" content="Small browser games">
+<meta property="og:description" content="Free games to play in the browser, on a phone or a computer.">
+<meta property="og:image" content="https://julienpietri.github.io/web-games/site/share.jpg">
+<meta property="og:url" content="https://julienpietri.github.io/web-games/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="site/icon.png">
+<style>
+@font-face{font-family:Figtree;font-weight:500;font-display:swap;src:url(site/figtree-latin-500-normal.woff2)}
+@font-face{font-family:Figtree;font-weight:700;font-display:swap;src:url(site/figtree-latin-700-normal.woff2)}
+@font-face{font-family:'Lilita One';font-display:swap;src:url(site/lilita-one-latin-400-normal.woff2)}
+:root{color-scheme:light;--earth:#2a1712;--cream:#fff3dc;--chalk:#203029;--sun:#ffc947;--flag:#e2392f;--pad:max(5vw,18px)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--earth);color:var(--cream);font:500 17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}a{color:inherit}
+img,video{display:block;width:100%}
+.play{display:inline-flex;align-items:center;gap:14px;min-height:64px;padding:0 34px 0 28px;border-radius:14px;font:700 24px/1 Figtree,sans-serif;text-decoration:none;transition:transform .15s}
+.play::before{content:"";border:solid transparent;border-width:11px 0 11px 18px;border-left-color:currentColor}
+.play:hover{transform:translateY(-3px)}.play:active{transform:none}
+:focus-visible{outline:4px solid var(--sun);outline-offset:4px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:16px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;padding:0 var(--pad);height:60px}
+h1{margin:0;font-size:18px}
+</style>
+<header><h1>Small browser games</h1></header>
+
+<main>
+<style>
+#follow-me>video{height:clamp(300px,64svh,56.25vw);object-fit:cover;object-position:46% 62%;background:#6fc3ea}
+.lead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 48px;align-items:center;padding:clamp(22px,3vw,40px) var(--pad)}
+#follow-me h2{font:400 clamp(48px,6.4vw,92px)/.95 'Lilita One','Trebuchet MS',sans-serif}
+.lead p{font-size:clamp(18px,1.7vw,23px);line-height:1.4;margin-top:10px;max-width:34em}
+.go{display:grid;gap:14px;justify-items:start}
+#follow-me .play{background:var(--flag);color:#fff}
+.levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px;padding:8px var(--pad) clamp(44px,6vw,84px)}
+.levels img{aspect-ratio:16/9;object-fit:cover;border-radius:10px}
+.levels span{display:block;margin-top:8px;font-weight:700}
+@media(max-width:760px){
+ #follow-me>video{height:46svh;object-position:44% 60%}
+ .lead{grid-template-columns:minmax(0,1fr)}
+ .levels{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;scroll-padding-left:var(--pad);padding-bottom:44px}
+ .levels li{flex:none;width:72vw;scroll-snap-align:start}}
+</style>
+<section id="follow-me" aria-labelledby="t1">
+  <video src="site/follow-me.mp4" poster="site/follow-me.webp" muted loop playsinline preload="metadata" aria-label="Follow Me being played on four levels"></video>
+  <div class="lead">
+    <div><h2 id="t1">Follow Me</h2><p>Ten little creatures copy everything you do, a moment too late. Get them to the hotel alive.</p></div>
+    <div class="go"><a class="play" href="follow-me/">Play</a><div class="meta"><span>Phone and computer</span><span>Eight levels</span></div></div>
+  </div>
+  <ul class="levels" tabindex="0" aria-label="The eight levels">
+    <li><img src="site/beach.webp" alt="The queue jumps over a crate on a sunny beach"><span>Beach</span></li>
+    <li><img src="site/ruins.webp" alt="Creatures jump between ruins in golden light" loading="lazy"><span>Ruins</span></li>
+    <li><img src="site/tide.webp" alt="Creatures jump over a dune at sunset" loading="lazy"><span>High tide</span></li>
+    <li><img src="site/ski.webp" alt="Creatures under falling cable cars in the snow" loading="lazy"><span>Ski resort</span></li>
+    <li><img src="site/temple.webp" alt="A giant stone ball chases the queue under a storm" loading="lazy"><span>Temple</span></li>
+    <li><img src="site/volcano.webp" alt="Creatures float down a cliff with cocktail umbrellas" loading="lazy"><span>Volcano</span></li>
+    <li><img src="site/black.webp" alt="The queue on a ski slope at dusk" loading="lazy"><span>Black run</span></li>
+    <li><img src="site/crater.webp" alt="Creatures jump above lava at night" loading="lazy"><span>Crater</span></li>
+  </ul>
+</section>
+
+</main>
+
+<style>
+footer{background:var(--chalk);padding:clamp(30px,4vw,52px) var(--pad);font-size:18px}
+</style>
+<footer><p>Free to play. Nothing to install, no account.</p></footer>
+
+<script>
+{
+// films play only while you can see them. a click stops or starts one
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,vids=document.querySelectorAll('video');
+const eye=new IntersectionObserver(l=>l.forEach(e=>{const v=e.target;if(e.isIntersecting&&!v.dataset.off)v.play().catch(()=>{});else v.pause()}),{threshold:.25});
+vids.forEach(v=>{if(still){v.controls=true;return}eye.observe(v);v.onclick=()=>{if(v.paused){delete v.dataset.off;v.play()}else{v.dataset.off=1;v.pause()}}});
+}
+</script>
+</body>
+</html>
