@@ -890,7 +890,7 @@ function draw(){
 
 // ---------- the bubble: a finger or a key, never a word ----------
 function bubbleShow(what,t){
-  const kb=mouse&&!touch,u=Math.max(.8,Math.min(1.7,Math.min(W/400,H/720))),bw=kb?(what==='jump'?250:190):176,bh=kb?158:196,TAU=Math.PI*2;
+  const kb=mouse&&!touch,u=Math.max(.8,Math.min(1.7,Math.min(W/400,H/720))),bw=what==='jump'?250:kb?190:176,bh=kb?158:196,TAU=Math.PI*2;
   const lx=(S.p.x+PW/2-S.cam)*sc,ly=(oy+S.p.y-S.cy)*sc,cx=Math.max(bw*u/2+12,Math.min(W-bw*u/2-12,lx+20*u)),cy=Math.max(bh*u/2+78,ly-(bh/2+74)*u-20),ease=Math.min(1,t/.18),pop=1+.12*Math.sin(Math.min(1,t/.3)*Math.PI);
   g.save();if(S.freeze){g.fillStyle=`rgba(30,14,10,${.34*ease})`;g.fillRect(0,0,W,H)}
   g.translate(cx,cy);g.scale(u*pop*ease,u*pop*ease);g.lineJoin=g.lineCap='round';
@@ -910,21 +910,19 @@ function bubbleShow(what,t){
     g.fillStyle=down>.5?'#ffd766':'#fff';g.beginPath();g.roundRect(-w/2,y-26,w,h,12);g.fill();g.stroke();g.fillStyle=INK;
     if(what==='jump'){g.textAlign='center';text('Space',0,y+9,24)}else{g.lineWidth=7;g.beginPath();g.moveTo(-14,y+1);g.lineTo(13,y+1);g.moveTo(3,y-10);g.lineTo(14,y+1);g.lineTo(3,y+12);g.stroke()}
   }else{
-    // the thumb: press and stay, press and flick up, or lift
-    let dx=0,dy=0,ring=1,fill=1;
-    if(what==='hold'){const d=sm(0,.14);dy=16*(1-d);dx=12*(1-d);ring=d;fill=sm(.14,.9)}
-    if(what==='jump'){const v=sm(.3,.62);dy=26-54*v+18*(1-sm(0,.14));ring=sm(.08,.16)*(1-sm(.62,.75))}
-    if(what==='stop'){const v=sm(.35,.55);dx=16*v;dy=22*v;ring=1-v}
-    const ty=what==='jump'?0:-4;
-    if(what==='jump'){const v=sm(.3,.62);g.globalAlpha=v*(1-sm(.8,1));g.strokeStyle='#3fae5a';g.lineWidth=11;g.beginPath();g.moveTo(-44,48);g.lineTo(-44,48-62*v);g.stroke();g.beginPath();g.moveTo(-60,2+48*(1-v));g.lineTo(-44,-16+48*(1-v));g.lineTo(-28,2+48*(1-v));g.stroke();g.globalAlpha=1}
-    else if(ring>.02){g.globalAlpha=ring;g.lineWidth=7;g.strokeStyle='#e5d3ab';g.beginPath();g.arc(0,ty,27,0,TAU);g.stroke();g.strokeStyle=what==='stop'?'#e2492f':'#3fae5a';g.beginPath();g.arc(0,ty,27,-TAU/4,-TAU/4+TAU*fill);g.stroke();g.globalAlpha=1}
-    if(what==='stop'&&ring<.6){g.globalAlpha=1-ring;g.strokeStyle=INK;g.lineWidth=4;for(const a of[-2.5,-1.57,-.64]){g.beginPath();g.moveTo(Math.cos(a)*14,ty+Math.sin(a)*14);g.lineTo(Math.cos(a)*25,ty+Math.sin(a)*25);g.stroke()}g.globalAlpha=1}
-    g.save();g.translate(dx,ty+dy);g.rotate(-.3);g.beginPath();g.rect(-90,-40,200,200);
-    const hand=()=>{g.beginPath();g.roundRect(-12,-6,24,62,12);g.roundRect(-14,36,62,46,17);g.roundRect(8,26,20,34,10);g.roundRect(24,30,19,30,9)};
-    g.strokeStyle=INK;g.lineWidth=9;hand();g.stroke();g.beginPath();g.roundRect(-9,78,52,20,6);g.stroke();
-    g.fillStyle='#ef7f95';hand();g.fill();g.fillStyle='#fff';g.beginPath();g.roundRect(-9,78,52,20,6);g.fill();
-    g.fillStyle='#ffd3da';g.beginPath();g.roundRect(-6,-1,12,13,6);g.fill();
-    g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.moveTo(12,40);g.lineTo(12,56);g.moveTo(27,42);g.lineTo(27,56);g.stroke();g.restore();
+    // one finger, or two for the jump: the first one stays down, the second one taps
+    const hand=(x,y,m)=>{g.save();g.translate(x,y);g.scale(m,Math.abs(m));g.rotate(-.3);
+      const shape=()=>{g.beginPath();g.roundRect(-12,-6,24,62,12);g.roundRect(-14,36,62,46,17);g.roundRect(8,26,20,34,10);g.roundRect(24,30,19,30,9)},cuff=()=>{g.beginPath();g.roundRect(-9,78,52,20,6)};
+      g.strokeStyle=INK;g.lineWidth=9;shape();g.stroke();cuff();g.stroke();g.fillStyle='#ef7f95';shape();g.fill();g.fillStyle='#fff';cuff();g.fill();
+      g.fillStyle='#ffd3da';g.beginPath();g.roundRect(-6,-1,12,13,6);g.fill();g.strokeStyle=INK;g.lineWidth=3;g.beginPath();g.moveTo(12,40);g.lineTo(12,56);g.moveTo(27,42);g.lineTo(27,56);g.stroke();g.restore()};
+    const ring=(x,y,a,fill,col,r=27)=>{if(a<.02)return;g.globalAlpha=a;g.lineWidth=7;g.strokeStyle='#e5d3ab';g.beginPath();g.arc(x,y,r,0,TAU);g.stroke();g.strokeStyle=col;g.beginPath();g.arc(x,y,r,-TAU/4,-TAU/4+TAU*fill);g.stroke();g.globalAlpha=1};
+    const puff=(x,y,a)=>{g.globalAlpha=a;g.strokeStyle=INK;g.lineWidth=4;for(const b of[-2.5,-1.57,-.64]){g.beginPath();g.moveTo(x+Math.cos(b)*14,y+Math.sin(b)*14);g.lineTo(x+Math.cos(b)*25,y+Math.sin(b)*25);g.stroke()}g.globalAlpha=1};
+    if(what==='hold'){const d=sm(0,.14);ring(0,-4,d,sm(.14,.9),'#3fae5a');hand(12*(1-d),-4+16*(1-d),1)}
+    if(what==='stop'){const v=sm(.35,.55);ring(0,-4,1-v,1,'#e2492f');if(v>.4)puff(0,-4,v);hand(16*v,-4+22*v,1)}
+    if(what==='jump'){const d=sm(.12,.24)-sm(.42,.56),o=calm?.6:sm(.22,.55);
+      ring(-46,-2,1,1,'#3fae5a',23);hand(-44,-4,-.92);
+      if(d>0||calm){g.globalAlpha=1-o;g.strokeStyle='#ef5f7d';g.lineWidth=7;g.beginPath();g.arc(46,-2,14+20*o,0,TAU);g.stroke();g.globalAlpha=1}
+      hand(44+9*(1-d),-4+13*(1-d),.92)}
   }
   g.restore();
 }
@@ -1048,22 +1046,23 @@ function partyDraw(dt){
 let touch=0;const jump=()=>{S.buf=touch?.2:.13};   // a thumb is slower than a key: it may be a little early or late
 const wake=()=>{if(!ac)try{ac=new(window.AudioContext||webkitAudioContext)();soundOn();place(party?'party':L.id)}catch{}if(ac?.state!=='running')ac?.resume?.()};
 document.addEventListener('click',()=>wake());document.addEventListener('visibilitychange',()=>{if(document.hidden){keys={};thumb=null;ac?.suspend?.()}else ac?.resume?.()});
-let thumb=null,ref=0,lastY=0,lastT=0,armed=true;
+const fingers=new Map();let thumb=null,ref=0,lastY=0,lastT=0,armed=true;
 cv.addEventListener('pointerdown',e=>{
   wake();touch=e.pointerType!=='mouse';e.preventDefault();if(party)return hopAll();if(!playing||S.fin)return;
-  if(thumb!==null){jump();return}          // a second finger also jumps
+  fingers.set(e.pointerId,e.clientY);
+  if(thumb!==null&&fingers.has(thumb)){jump();return}          // a second finger also jumps
   thumb=e.pointerId;keys.run=1;ref=lastY=e.clientY;lastT=e.timeStamp;armed=true;
   try{cv.setPointerCapture(thumb)}catch{}
 });
 cv.addEventListener('pointermove',e=>{
-  if(e.pointerId!==thumb)return;
+  if(fingers.has(e.pointerId))fingers.set(e.pointerId,e.clientY);if(e.pointerId!==thumb)return;
   const y=e.clientY,dt=Math.max(1,e.timeStamp-lastT);
   if(y>=lastY||dt>90){armed=true;ref=Math.max(y,dt>90?lastY:y)}
   else ref=Math.min(ref,lastY+(ref-lastY)*Math.max(0,1-dt/160)); // slow drifting up does not count
   if(armed&&ref-y>FLICK){jump();armed=false;ref=y}
   lastY=y;lastT=e.timeStamp;
 });
-const up=e=>{if(e.pointerId===thumb){thumb=null;keys.run=0}};
+const up=e=>{fingers.delete(e.pointerId);if(e.pointerId!==thumb)return;const o=fingers.entries().next().value;if(o&&playing&&!S.fin){thumb=o[0];ref=lastY=o[1];lastT=e.timeStamp;armed=true}else{thumb=null;keys.run=0}};
 for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,up);
 addEventListener('contextmenu',e=>e.preventDefault());
 const RUN=['ArrowRight','KeyD'],JMP=['Space','ArrowUp','KeyW','KeyZ'];
@@ -1077,7 +1076,7 @@ addEventListener('keydown',e=>{
   if(JMP.includes(e.code)){if(!e.repeat)jump();e.preventDefault()}
 });
 addEventListener('keyup',e=>{if(RUN.includes(e.code))keys.run=0});
-addEventListener('blur',()=>{keys={};thumb=null});
+addEventListener('blur',()=>{keys={};thumb=null;fingers.clear()});
 
 const idle=()=>{playing=false;trip=null;party=null;reset(0);$('again').textContent='Restart';show('out',false);show('top',false);$('end').classList.remove('on')};
 const words=on=>document.querySelectorAll('#menu h1,#menu p').forEach(e=>e.hidden=!on);
