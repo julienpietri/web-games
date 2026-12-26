@@ -412,7 +412,7 @@ function crowd(){
     f.p=Math.min(head,f.p+adv);if(!f.photo&&!f.sleeper)ahead=f;
     const h=H[Math.floor(f.p)],was=f.moving;f.moving=adv>.2;
     if(f.on&&!h.on&&f.x>0&&H[Math.min(head,Math.floor(f.p)+6)].y<h.y)say('jump',f.k,.3,45,h.x);   // hup, hup, hup: one after the other
-    if(was&&!f.moving&&h.on){f.bump=.28;if(S.started&&!f.photo)say('oof',f.k,.2,260,h.x)}              // bumps into the one in front
+    if(was&&!f.moving&&h.on)f.bump=.28;               // bumps into the one in front
     f.bump=Math.max(0,(f.bump||0)-DT);f.lunge=Math.max(0,(f.lunge||0)-DT);
     f.x=h.x;f.y=h.y;f.on=h.on;f.umb=h.umb;f.gid=h.gid;f.gig-=DT;
     if(f.x>L.goal-20){f.in=true;tone(500+i*30,700+i*30,.08,'sine',.06);say('saved',f.k,.38,150,f.x);return true}
