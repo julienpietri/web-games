@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Follow Me</title>
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light}
@@ -733,9 +734,15 @@ function flame(x,y,w,h,n){
   for(const[k,col]of FIRE){g.fillStyle=col;g.beginPath();g.moveTo(x-w*.5*k,y);g.bezierCurveTo(x-w*.62*k,y-q*.45*k,x-w*.1*k+a*.4,y-q*.55*k,x+a*k,y-q*k);g.bezierCurveTo(x+w*.2*k+a*.4,y-q*.6*k,x+w*.64*k,y-q*.4*k,x+w*.5*k,y);g.closePath();g.fill()}
 }
 let W,H,sc,VW,oy,soft=1,slow=0,seen=0;   // soft: how much of the sharpness is left on a slow device
+// on a computer the menu grows or shrinks with the window, and the hotel stands on the grass
+function fit(){
+  const m=$('menu'),k=m.firstElementChild,big=H<W&&matchMedia('(hover:hover) and (pointer:fine)').matches,on=m.classList.contains('on'),e=$('end').firstElementChild;
+  k.style.zoom=1;m.style.padding='';e.style.zoom=$('top').style.zoom=big?Math.max(1,Math.min(1.6,H/860)):1;
+  if(!big||!on)return .76;
+  const n=k.scrollHeight,u=Math.max(.78,Math.min(1.7,(H*.9-14)/n)),whole=n*u<=H*.9;k.style.zoom=u;if(whole)m.style.padding=`0 14px ${Math.round(H*.1-7)}px`;return whole?.9:.76}
 function size(){
   W=innerWidth;H=innerHeight;let d=Math.min(2.5,devicePixelRatio||1);d=Math.min(d,Math.max(Math.min(d,.75),Math.sqrt(3.2e6/(W*H))*soft));cv.width=Math.round(W*d);cv.height=Math.round(H*d);
-  VW=Math.max(470,Math.min(1000,620*W/H))*(L?.zoom||1);sc=W/VW;oy=H/sc*(H>W?.66:.76)-GY;g.setTransform(d,0,0,d,0,0);
+  VW=Math.max(470,Math.min(1000,620*W/H))*(L?.zoom||1);sc=W/VW;oy=H/sc*(H>W?.66:fit())-GY;g.setTransform(d,0,0,d,0,0);
 }
 function text(t,x,y,px){g.font=`700 ${px}px "Trebuchet MS",Verdana,sans-serif`;g.fillText(t,x,y)}
 function draw(){
@@ -842,7 +849,7 @@ function act(k,l,q,i,pop,X,Y,top,z){
 const built=()=>ready()&&PIC['hotel/win']&&PIC['hotel/shut']&&PIC['hotel/wall'];
 function floorRow(el,l,fresh=[],age=9){
   const w=el.clientWidth,h=el.clientHeight;if(!w||!built())return;
-  const d=Math.min(2.5,devicePixelRatio||1);if(el.width!==Math.round(w*d)){el.width=Math.round(w*d);el.height=Math.round(h*d)}
+  const d=Math.min(3,(devicePixelRatio||1)*(+el.closest('.card')?.style.zoom||1));if(el.width!==Math.round(w*d)){el.width=Math.round(w*d);el.height=Math.round(h*d)}
   const old=g,has=rooms(l),q=LEVELS.indexOf(l),cw=w/N;g=el.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
   for(let k=0;k<N;k++){
     const i=fresh.indexOf(k),pop=i<0?1:Math.max(0,Math.min(1,(age-.5-i*.16)*5)),lit=has.includes(k)&&pop>0;
@@ -852,7 +859,7 @@ function floorRow(el,l,fresh=[],age=9){
 }
 function modeArt(el){
   const w=el.clientWidth,h=el.clientHeight;if(!w||!built())return;
-  const d=Math.min(2.5,devicePixelRatio||1);if(el.width!==Math.round(w*d)){el.width=Math.round(w*d);el.height=Math.round(h*d)}
+  const d=Math.min(3,(devicePixelRatio||1)*(+el.closest('.card')?.style.zoom||1));if(el.width!==Math.round(w*d)){el.width=Math.round(w*d);el.height=Math.round(h*d)}
   const old=g,t=S.t;g=el.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle='#efe0bd';g.fillRect(0,0,w,h);
   if(el.dataset.m==='hotel'){
     g.drawImage(PIC['hotel/wall'],0,-30,w,w*.563);const n=6,cw=(w-10)/n,q=Math.min(cw-4,(h-6)/1.4);
@@ -976,7 +983,7 @@ function menu(){
   const ok=on&&Array.isArray(on.who)&&on.who.length&&LEVELS[TRIP[on.at]],n=guests(),all=LEVELS.length*N;
   $('lv').innerHTML=`<button class="mode" data-i="hotel"><canvas data-m="hotel"></canvas><b>The Hotel</b><small>${LEVELS.length} levels, one at a time. Save everyone and fill the rooms.</small><i>${n===all?'No vacancy!':n+' of '+all+' guests'}${stars()?' &nbsp; ★ '+stars()+' of '+LEVELS.length:''}</i></button>`+
     `<button class="mode" data-i="trip"><canvas data-m="trip"></canvas><b>The Full Trip</b><small>${TRIP.length} levels in a row, same ${N} creatures. Lose one and he's gone.</small><i>${ok?'Waiting for you: '+LEVELS[TRIP[on.at]].name+', '+on.who.length+' left':best.trip?'Best: '+(+best.trip.n||0)+' came home':'Harder'}</i></button>`;
-  $('menu').classList.add('on');
+  $('menu').classList.add('on');size();
 }
 // ---------- the hotel: pick a level ----------
 function lobby(){
@@ -988,7 +995,7 @@ function lobby(){
   const go=shown.find(l=>!rooms(l).length)||shown.find(l=>rooms(l).length<N)||shown.find(l=>!star(l)),all=LEVELS.length*N;
   // the first level is the ground floor, and the hotel grows upwards
   $('lv').innerHTML=`<div class="bar"><button class="alt back" data-i="menu">Back</button>${go?`<button class="go" data-i="${LEVELS.indexOf(go)}">Play ${go.name}${rooms(go).length===N?' ★':''}</button>`:''}</div>`+`<div id="roof"><b>HOTEL</b><span>${n===all?'No vacancy!':n+' of '+all+' guests'}</span><small>${n===all?stars()===LEVELS.length?'Every star. You are the best leader they never listened to.':'★ '+stars()+' of '+LEVELS.length+'. Save all '+N+' in one run to get a star.':'Everyone you save gets a room for good. More guests open more levels.'+(shown.some(l=>rooms(l).length===N)?' All '+N+' in one run gives you a ★.':'')}</small></div>`+(next?row(next,1):`<button class="fl shut" data-i="party"${n<LEVELS.length*N?' disabled':''}><span>The roof</span><span>${n<LEVELS.length*N?LEVELS.length*N-n+' more to open':'Go to the party'}</span></button>`)+shown.reverse().map(l=>row(l)).join('');
-  $('menu').classList.add('on');
+  $('menu').classList.add('on');size();
 }
 const play=i=>{wake();playing=true;thumb=null;document.activeElement?.blur();$('menu').classList.remove('on');show('out',!trip);show('top',true);reset(i)};
 function travel(){
