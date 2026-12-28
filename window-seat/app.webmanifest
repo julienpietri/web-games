@@ -1,0 +1,34 @@
+{
+ "name": "Window Seat",
+ "short_name": "Window Seat",
+ "description": "60 cards for two people and one phone, to get to know each other better. With a friend or your partner, on a train or a weekend away.",
+ "start_url": "./",
+ "scope": "./",
+ "id": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#172B36",
+ "theme_color": "#172B36",
+ "categories": [
+  "games",
+  "lifestyle"
+ ],
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

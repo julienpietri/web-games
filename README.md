@@ -2,7 +2,7 @@
 
 Small browser games to play while you wait for the tube, or for a friend who is "five minutes away". Nothing to install, on a phone or a computer.
 
-Both games are prototypes and still changing.
+The games are prototypes and still changing.
 
 ## Follow Me
 
@@ -26,6 +26,21 @@ You're on holiday with ten little creatures who copy everything you do, a moment
 **[Play Pétanque](https://julienpietri.github.io/web-games/petanque/)** (in French)
 
 Marseille, 3 pm, in the shade of the plane trees. Play against the computer or a friend on the same screen, first to 13. Once per round you can trash-talk your opponent while they aim, and their hand starts to shake.
+
+## Window Seat
+
+[![Window Seat: a train window onto a lake at sunset, with two mugs on the ledge](window-seat/share.jpg)](https://julienpietri.github.io/web-games/window-seat/)
+
+**[Play Window Seat](https://julienpietri.github.io/web-games/window-seat/)**
+
+60 cards for two people and one phone, to get to know each other better. Made for a train ride or a weekend away, with a friend or your partner. No score.
+
+- **Take a trip:** 6, 15 or 25 cards, from light to deep, while the window goes from daylight to moonlight. At the end you each leave a line to read on your next trip.
+- **Pull a card:** pick a mood and draw one at a time.
+- **On the train:** open it once with internet and it keeps working without. On a phone you can add it to your home screen.
+- Kept cards and lines stay on your phone. Nothing is sent anywhere.
+
+Fonts: Fraunces and DM Sans (SIL Open Font License, see `window-seat/fonts/`).
 
 ## About
 
