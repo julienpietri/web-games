@@ -36,6 +36,7 @@ header{position:relative;z-index:1;display:flex;align-items:center;justify-conte
 .logo{display:flex;align-items:center;gap:10px;font:700 27px/1 Fraunces,Georgia,serif;letter-spacing:-.035em;color:var(--powder);min-height:44px}.logo svg{width:34px;height:35px}
 header .q{display:none;align-items:center;gap:9px;font-weight:700;font-size:15px;color:var(--mint);min-height:44px}.q svg{width:20px;height:20px}
 .slim header{justify-content:space-between}.slim .logo{font-size:22.5px;gap:8px}.slim .logo svg{width:27px;height:28px}.slim header .q{display:flex}
+#lang{position:absolute;right:-4px;top:13px;width:44px;height:44px;border-radius:12px;font-weight:700;font-size:15px;color:var(--mint)}#lang::after{content:"";position:absolute;inset:5px 1px;border:1px solid var(--line);border-radius:10px}.slim #lang{display:none}@media(max-height:720px){#lang{top:7px}}
 /* The window. --r is the shape of the picture, --x the height the rest of the screen needs. */
 #win{position:relative;align-self:center;flex:none;aspect-ratio:var(--r);height:clamp(120px,calc(100dvh - var(--x)),calc(var(--col)/var(--r)));--r:1.3311;--x:446px;margin:-7px 0 -20px;pointer-events:none}
 #win img,#win svg{position:absolute;inset:0;width:100%;height:100%}
@@ -43,7 +44,7 @@ header .q{display:none;align-items:center;gap:9px;font-weight:700;font-size:15px
 #win>*{display:none}.w-home #win>.home,.w-day #win>.day,.w-gold #win>.gold,.w-trip #win>.trip{display:block}
 .trip img{transition:opacity 1.4s}#sun{transition:transform 1.4s ease-in-out}
 </style>
-<header><button class="logo" data-go="home" aria-label="Window Seat, home"><svg viewBox="0 0 66 68" fill="none" stroke="#FFC801" aria-hidden="true"><rect x="2.5" y="2.5" width="61" height="63" rx="15" stroke-width="5"/><circle cx="42" cy="21" r="9" fill="#FFC801" stroke="none"/><path d="M5 45 22 23 35 41 45 33 61 45V48C52 44 45 46 36 49S16 55 5 49Z" fill="#FFC801" stroke="none"/><path d="M5 56C16 60 27 57 36 54S53 50 61 53" stroke-width="3.4"/><path d="M14 61C27 62 35 60 43 58S52 56 57 57C55 60 53 62 49 63H19Z" fill="#FFC801" stroke="none"/></svg><span>Window Seat</span></button><button class="q" data-do="rules"></button></header>
+<header><button class="logo" data-go="home" aria-label="Window Seat, home"><svg viewBox="0 0 66 68" fill="none" stroke="#FFC801" aria-hidden="true"><rect x="2.5" y="2.5" width="61" height="63" rx="15" stroke-width="5"/><circle cx="42" cy="21" r="9" fill="#FFC801" stroke="none"/><path d="M5 45 22 23 35 41 45 33 61 45V48C52 44 45 46 36 49S16 55 5 49Z" fill="#FFC801" stroke="none"/><path d="M5 56C16 60 27 57 36 54S53 50 61 53" stroke-width="3.4"/><path d="M14 61C27 62 35 60 43 58S52 56 57 57C55 60 53 62 49 63H19Z" fill="#FFC801" stroke="none"/></svg><span>Window Seat</span></button><button class="q" data-do="rules"></button><button id="lang" data-do="lang"></button></header>
 <div id="win" role="img" aria-label="A train window onto a lake, mountains and a village, with two mugs on the ledge">
 <img class="home" src="img/home.webp" alt=""><img class="day" src="img/day.webp" alt=""><img class="gold" src="img/gold.webp" alt="">
 <div class="trip"><img src="img/trip-a.webp" alt=""><img src="img/trip-b.webp" alt=""><img src="img/trip-c.webp" alt=""><svg viewBox="0 -24 780 396"><clipPath id="sky"><path d="M380 20H700V140H568L562 139 556 137 550 136 544 136 538 138 532 140 526 142 520 144 514 146 508 147 502 144 496 141 490 138H380Z"/></clipPath><g clip-path="url(#sky)"><circle id="sun" cx="529.5" cy="0" r="40" fill="#FFC801"/></g></svg><img src="img/trip-d.webp" alt=""></div>
@@ -82,9 +83,11 @@ nav{display:flex;justify-content:space-between;border-top:1px solid var(--line);
 .go{width:100%;min-height:56px;border-radius:16px;background:var(--yellow);color:var(--noir);font-weight:700;font-size:18.4px;letter-spacing:-.02em;margin-top:13px;flex:none}.go:disabled{opacity:.5}
 .two{display:flex;justify-content:space-between;gap:16px;margin-top:5px}.link{min-height:44px;color:var(--mint);display:flex;align-items:center;gap:12px}.link u{text-underline-offset:5px;text-decoration-thickness:1px;text-decoration-color:rgba(217,232,226,.55)}.link svg{width:18px;height:20px}
 @media(max-height:720px){.card{margin-top:10px;padding:14px 18px;min-height:236px}.card h2{font-size:26px;padding:8px 0}.go{margin-top:10px}.two{margin-top:0}.w-trip #win{--x:472px}}
+.nw{white-space:nowrap}.ent{margin-top:20px}.eh b{display:block}.ent .note{font-size:18px;padding:15px 18px;margin-top:8px}.eh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}.eh b{color:var(--yellow)}.eh .link{font-weight:400;font-size:14.5px;flex:none}.wait{display:flex;gap:12px;align-items:center;border:1px dashed rgba(217,232,226,.4);border-radius:14px;padding:14px 16px;margin-top:8px}.wait svg{width:20px;height:22px;color:var(--yellow)}
+.steps{margin:14px 0 0;padding-left:22px}.steps li{margin-top:8px;padding-left:4px}.steps li::marker{color:var(--yellow);font-weight:700}.msg{margin-top:10px;color:var(--yellow)}
 textarea{display:block;width:100%;height:125px;border:0;border-radius:16px;background:var(--powder);color:var(--noir);padding:17px 18px;font-size:18px;line-height:1.5;margin-top:22px;resize:none}textarea::placeholder{color:#5f747a;opacity:1}textarea:focus-visible{outline-color:var(--yellow)}
 .cnt{text-align:right;font-size:14px;color:var(--label);margin-top:3px}.lock{display:flex;gap:10px;font-size:14.5px;color:var(--label);margin:14px 0 14px}.lock svg{width:17px;height:19px;margin-top:1px}
-.note{border-radius:16px;background:var(--mint);color:var(--noir);padding:19px 20px;font:700 20px/1.35 Fraunces,Georgia,serif;letter-spacing:-.02em;margin-top:12px;overflow-wrap:anywhere}.note+.note{background:var(--powder)}
+.note{border-radius:16px;background:var(--mint);color:var(--noir);padding:19px 20px;font:700 20px/1.35 Fraunces,Georgia,serif;letter-spacing:-.02em;margin-top:12px;overflow-wrap:anywhere}.note+.note{background:var(--powder)}.tiny{text-align:center;color:var(--label);font-size:14.5px;margin-top:12px}
 .top{padding-top:14px}
 </style>
 <main id="app"></main>
@@ -95,7 +98,7 @@ dialog{width:calc(var(--col) - 36px);max-width:none;max-height:calc(100dvh - 90p
 dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:rgba(0,20,28,.86)}
 .dh{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 12px;flex:none}.dh h2{font-size:32px;line-height:1.1;color:var(--powder)}
 .x{width:44px;height:44px;border-radius:50%;background:#31444e;display:grid;place-items:center;color:var(--powder);flex:none}.x svg{width:18px;height:18px}
-.db{overflow-y:auto;padding:0 18px 18px;overscroll-behavior:contain}.db .go{margin-top:20px}.db .link{font-weight:700}
+.sec{color:var(--yellow);font-size:17px;margin:20px 0 10px}.sec span{color:var(--label);font-weight:400}.db{scrollbar-color:#4b616b transparent;scrollbar-width:thin;overflow-y:auto;padding:0 18px 18px;overscroll-behavior:contain}.db .go{margin-top:20px}.db .link{font-weight:700}
 .rules h3{color:var(--yellow);font-size:18px;letter-spacing:-.01em;margin:21px 0 5px}.rules p{line-height:1.55}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.chip{min-height:44px;padding:0 13px;border-radius:12px;background:#283b45;font-size:15.5px}.chip[aria-pressed=true]{background:var(--yellow);color:var(--noir);font-weight:700}
 .li{display:flex;align-items:center;gap:10px;background:var(--mint);color:var(--noir);border-radius:12px;padding:13px 8px 13px 16px;margin-top:8px;font-weight:700;line-height:1.36}.li div{flex:1}.li small{display:block;color:var(--teal);font-size:14px}.li .heart{margin:0;flex:none}.li .heart svg{width:23px;height:23px}.li .heart:focus-visible{outline-color:var(--teal)}
@@ -110,18 +113,13 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:rgba
 const BOTH={
 l1:"What did you love at 10 that you'd still love now?",
 l3:"What small thing are you weirdly proud of?",
-l5:"Which smell takes you straight back to somewhere?",
 l9:"What would your old teachers say about you?",
 l14:"What do you own that's worth nothing, but you'd hate to lose?",
 l16:"What do you do when nobody else is home?",
-l17:"Which age would you go back to, just for a week?",
 l18:"Which compliment do you still remember?",
 l21:"What makes a day a good day for you?",
 l22:"What do you wish people asked you about more often?",
 l23:"What were you known for as a teenager?",
-l24:"What calms you down faster than anything else?",
-l25:"What about your life now would surprise you at 15?",
-l26:"Which small habit of yours says the most about you?",
 d1:"What did your family never talk about?",
 d2:"When did you last change your mind about something big?",
 d3:"What do people get wrong about you at first?",
@@ -130,8 +128,6 @@ d5:"Which decision split your life into before and after?",
 d6:"What did you have to learn alone?",
 d7:"Who did you lose touch with that you still miss?",
 d8:"What scared you most at 20? And now?",
-d10:"When have you felt most like yourself?",
-d11:"What does \"enough\" look like for you?",
 d12:"What do you do exactly like one of your parents?",
 d14:"When did someone's kindness really surprise you?",
 d15:"What do you find hard to ask for?",
@@ -152,13 +148,9 @@ u11:"What do you think I worry about most?",
 t1:"Draw each other in one minute.",
 t2:"Play one song that says something about you.",
 t3:"Describe the other one's perfect Sunday. Then correct each other.",
-t4:"Find the oldest photo of the two of you. Say what you felt that day.",
 t5:"Show each other a photo you've never shown before.",
 t6:"Say three things about yourself. One is false. The other one guesses.",
-t7:"Tell your whole life in one minute.",
-t8:"Write three words that describe the other one. Swap and explain.",
-t9:"Guess the one object the other would save from a fire.",
-t10:"Look at each other for one minute without talking."};
+t7:"Tell your whole life in one minute."};
 const ONLY={partner:{
 u1:"When did you feel closest to me this year?",
 u3:"What should we stop putting off?",
@@ -168,7 +160,18 @@ u10:"What would you like us to get better at?",
 u14:"When did you know we were serious?",
 u15:"What were you unsure about when we got together?",
 u16:"What are we really good at, as a couple?",
-u17:"What do you want our life to look like when we're 70?"},friend:{
+u17:"What do you want our life to look like when we're 70?",
+u18:"What do you find hard to tell me?",
+u19:"What do you need from me at the moment?",
+l41:"Which of my habits made you laugh at the start?",
+l42:"Which meal together do you remember best?",
+l43:"What do I say all the time?",
+l44:"Which thing of mine do you secretly hate?",
+l45:"Which of us would last longer on a desert island? Why?",
+t10:"Look at each other for one minute without talking.",
+t31:"Act out your first conversation again.",
+t32:"Say three things you love about the other one. Looks don't count.",
+t33:"Secretly write down where you'd like to live in five years. Then show."},friend:{
 f1:"When did you realise we were real friends?",
 f2:"What do you tell me that you don't tell other people?",
 f3:"What have you always wanted to ask me, but never did?",
@@ -177,19 +180,34 @@ f5:"What do you think I'm too hard on myself about?",
 f6:"Why do you think we've stayed friends?",
 f7:"Which older version of me do you miss a little?",
 f8:"What would you like us to do more of?",
-f9:"What can you do with me that you can't do with anyone else?"}};
+f9:"What can you do with me that you can't do with anyone else?",
+f10:"What do you envy me for, just a little?",
+f11:"Was there a moment when our friendship almost ended?",
+l31:"What's the silliest thing we've ever done together?",
+l32:"Which story about me do you tell other people?",
+l33:"If we shared a flat, what would drive you mad about me?",
+l34:"What kind of problem would you call me about first?",
+l35:"What have you discovered thanks to me?",
+t21:"Tell how you met: one version, then the other.",
+t22:"Give the other one a birthday toast. One minute.",
+t23:"Imitate the other one on the phone. Then swap.",
+t24:"Give the other one some advice you've never dared to give."}};
 /* For to-do cards: seconds on the timer (0 = none) and the hint. */
 const HINT={
 t1:[60,"No looking at the page until the minute is up."],
 t2:[0,"Listen to the whole song first. Then ask why."],
 t3:[0,"The one who reads goes second."],
-t4:[0,"No photo? Pick the first day you remember together."],
 t5:[0,"Tell the story behind it."],
 t6:[0,"Small, true details are the hardest to spot."],
 t7:[60,"One minute each. Then ask about what got left out."],
-t8:[0,"Write first, so nobody copies."],
-t9:[0,"People and pets are already safe."],
-t10:[60,"Laughing is allowed. Then say what you were thinking."]};
+t10:[60,"Laughing is allowed. Then say what you were thinking."],
+t21:[0,"Keep going until you agree on who spoke first."],
+t22:[60,"Then swap. Real glasses are optional."],
+t23:[0,"With love. Well, mostly."],
+t24:[0,"Be kind. You still have the trip home together."],
+t31:[0,"From memory. Arguing about the details is allowed."],
+t32:[0,"Then swap. No copying."],
+t33:[0,"Same answer? Start packing."]};
 const GONE={
 l2:"Which stranger do you still think about?",
 l4:"What's the worst day you've ever had at a job?",
@@ -222,9 +240,246 @@ d24:"What would you do with your life if nobody had an opinion about it?",
 d25:"Which failure are you glad about now?",
 d28:"What would you like to be braver about?",
 u12:"What does my perfect Sunday look like? Answer for me, then I'll correct you.",
-u13:"Find the oldest photo of us on your phone. What did you feel that day?"};
+u13:"Find the oldest photo of us on your phone. What did you feel that day?",
+l5:"Which smell takes you straight back to somewhere?",
+l17:"Which age would you go back to, just for a week?",
+l24:"What calms you down faster than anything else?",
+l25:"What about your life now would surprise you at 15?",
+l26:"Which small habit of yours says the most about you?",
+d10:"When have you felt most like yourself?",
+d11:"What does \"enough\" look like for you?",
+t4:"Find the oldest photo of the two of you. Say what you felt that day.",
+t8:"Write three words that describe the other one. Swap and explain.",
+t9:"Guess the one object the other would save from a fire."};
 
-const list=o=>Object.entries(o).map(([id,q])=>({id,q:q.replace(/'/g,'’'),k:{l:'l',t:'t',x:'t'}[id[0]]||'d'}));
+/* French. FRC: the cards, rewritten for French and worded to fit any gender. FRH: the to-do hints. FR: everything else. */
+const FRC={
+"l1":"Qu’est-ce que tu adorais à 10 ans et que tu adorerais encore aujourd’hui ?",
+"l3":"Quelle petite réussite ridicule te donne une vraie fierté ?",
+"l5":"Quelle odeur te ramène d’un coup dans le passé ?",
+"l9":"Que diraient de toi tes anciens profs ?",
+"l14":"Quel objet sans aucune valeur serais-tu triste de perdre ?",
+"l16":"Tu fais quoi quand il n’y a personne d’autre à la maison ?",
+"l17":"À quel âge aimerais-tu retourner, juste pour une semaine ?",
+"l18":"Quel compliment n’as-tu jamais oublié ?",
+"l21":"Pour toi, c’est quoi une bonne journée ?",
+"l22":"Sur quel sujet aimerais-tu qu’on te pose plus de questions ?",
+"l23":"Au lycée, on te connaissait pour quoi ?",
+"l24":"Qu’est-ce qui te calme plus vite que tout le reste ?",
+"l25":"Qu’est-ce qui, dans ta vie d’aujourd’hui, étonnerait le toi de 15 ans ?",
+"l26":"Quelle petite manie en dit le plus long sur toi ?",
+"d1":"De quoi ne parlait-on jamais dans ta famille ?",
+"d2":"Quand as-tu changé d’avis pour la dernière fois sur un sujet important ?",
+"d3":"Au début, sur quoi les gens se trompent-ils à ton sujet ?",
+"d4":"Qu’est-ce que tu as appris à bien cacher ?",
+"d5":"Quelle décision a coupé ta vie en deux, avant et après ?",
+"d6":"Qu’as-tu dû apprendre sans l’aide de personne ?",
+"d7":"Quelle personne perdue de vue te manque encore ?",
+"d8":"De quoi avais-tu le plus peur à 20 ans ? Et maintenant ?",
+"d10":"Quand as-tu eu le plus l’impression d’être toi-même ?",
+"d11":"Pour toi, c’est quoi « avoir assez » ?",
+"d12":"Qu’est-ce que tu fais exactement comme l’un de tes parents ?",
+"d14":"Quel geste de gentillesse te touche encore quand tu y repenses ?",
+"d15":"Qu’est-ce que tu as du mal à demander ?",
+"d16":"De quoi fais-tu semblant de te ficher ?",
+"d17":"Qu’aurais-tu eu besoin d’entendre à 15 ans, et que personne ne t’a dit ?",
+"d18":"Dans quel endroit t’es-tu dit : ici, c’est chez moi ?",
+"d20":"Qu’est-ce que tu espères ne jamais voir changer chez toi ?",
+"d21":"Qu’est-ce qui t’inquiète et que tu dis rarement à voix haute ?",
+"d23":"Quelle part de toi as-tu mis le plus de temps à accepter ?",
+"d26":"Que croyais-tu sur l’amour à 20 ans, et que tu ne crois plus ?",
+"d27":"Quand ça ne va pas, qu’est-ce qui t’aide ? Et qu’est-ce qui empire tout ?",
+"u2":"Qu’est-ce que je fais qui t’aide, sans que je le sache ?",
+"u4":"Honnêtement, qu’as-tu pensé de moi le jour de notre rencontre ?",
+"u5":"Quelle a été ta plus grande surprise en apprenant à me connaître ?",
+"u6":"Qu’est-ce qu’on fait aujourd’hui qui nous fera rire dans dix ans ?",
+"u7":"À quel moment as-tu du mal à deviner ce que je pense ?",
+"u11":"À ton avis, qu’est-ce qui m’inquiète le plus ?",
+"t1":"Une minute pour dessiner la personne en face.",
+"t2":"Fais écouter une chanson qui dit quelque chose de toi.",
+"t3":"Raconte le dimanche parfait de l’autre, qui te corrige ensuite.",
+"t4":"Retrouvez votre plus vieille photo ensemble. Qu’avez-vous ressenti ce jour-là ?",
+"t5":"Montrez-vous une photo que l’autre n’a jamais vue.",
+"t6":"Dis trois choses sur toi, dont une fausse. L’autre doit la trouver.",
+"t7":"Raconte toute ta vie en une minute.",
+"t8":"Écrivez trois mots qui décrivent l’autre. Échangez, puis expliquez.",
+"t9":"Devine l’objet que l’autre sauverait d’un incendie.",
+"t10":"Regardez-vous dans les yeux pendant une minute, sans parler.",
+"u1":"Cette année, quand as-tu senti qu’on était le plus proches ?",
+"u3":"Qu’est-ce qu’on devrait arrêter de remettre à plus tard ?",
+"u8":"Qu’est-ce qui te manque de nos débuts ?",
+"u9":"Quelle journée ordinaire avec moi aimerais-tu revivre ?",
+"u10":"En quoi aimerais-tu qu’on s’améliore ?",
+"u14":"Quand as-tu su que c’était sérieux entre nous ?",
+"u15":"De quoi doutais-tu au début de notre histoire ?",
+"u16":"Qu’est-ce qu’on fait vraiment bien, à deux ?",
+"u17":"À quoi aimerais-tu que notre vie ressemble à 70 ans ?",
+"f1":"Quand as-tu compris que c’était une vraie amitié ?",
+"f2":"Qu’est-ce que tu me dis et que tu ne dis pas aux autres ?",
+"f3":"Qu’est-ce que tu as toujours voulu me demander, sans jamais oser ?",
+"f4":"À quel moment aurais-tu eu besoin que je sois plus là pour toi ?",
+"f5":"À ton avis, qu’est-ce que je devrais arrêter de me reprocher ?",
+"f6":"À ton avis, pourquoi notre amitié a-t-elle tenu ?",
+"f7":"Quelle ancienne version de moi te manque un peu ?",
+"f8":"Qu’est-ce que tu aimerais qu’on fasse plus souvent ?",
+"f9":"Qu’est-ce que tu peux faire avec moi et avec personne d’autre ?",
+"f10":"Qu’est-ce que tu m’envies, juste un peu ?",
+"f11":"Y a-t-il eu un moment où notre amitié a failli s’arrêter ?",
+"l31":"Quelle est notre meilleure bêtise ensemble ?",
+"l32":"Quelle anecdote sur moi racontes-tu aux autres ?",
+"l33":"Si on partageait un appart, qu’est-ce qui te rendrait dingue chez moi ?",
+"l34":"Pour quel genre de problème m’appellerais-tu en premier ?",
+"l35":"Qu’est-ce que tu as découvert grâce à moi ?",
+"t21":"Racontez votre rencontre : une version, puis l’autre.",
+"t22":"Porte un toast à l’autre, en une minute.",
+"t23":"Imite l’autre au téléphone. Puis inversez.",
+"t24":"Donne à l’autre un conseil que tu n’as jamais osé lui donner.",
+"u18":"Qu’est-ce que tu as du mal à me dire ?",
+"u19":"De quoi as-tu besoin de ma part, en ce moment ?",
+"l41":"Quelle habitude à moi t’a fait rire au début ?",
+"l42":"Quel repas à deux t’a laissé le meilleur souvenir ?",
+"l43":"Quelle phrase est-ce que je répète tout le temps ?",
+"l44":"Quel objet à moi détestes-tu en secret ?",
+"l45":"Qui de nous deux tiendrait le plus longtemps sur une île déserte ? Pourquoi ?",
+"t31":"Rejouez votre toute première conversation.",
+"t32":"Dis trois choses que tu aimes chez l’autre. Le physique ne compte pas.",
+"t33":"Écrivez en secret où vous aimeriez vivre dans cinq ans. Puis montrez."},
+FRH={
+"t1":"Interdit de regarder sa feuille avant la fin de la minute.",
+"t2":"Écoutez-la en entier avant de demander pourquoi.",
+"t3":"Puis inversez.",
+"t4":"Pas de photo ? Prenez le premier souvenir que vous avez ensemble.",
+"t5":"Et racontez l’histoire qui va avec.",
+"t6":"Les petits détails vrais sont les plus durs à repérer.",
+"t7":"Une minute par personne. Puis demandez ce qui manquait.",
+"t8":"Écrivez avant de parler, pour ne pas copier.",
+"t9":"Les gens et les animaux sont déjà à l’abri.",
+"t10":"On a le droit de rire. Ensuite, dites à quoi vous pensiez.",
+"t21":"Continuez jusqu’à savoir qui a parlé en premier.",
+"t22":"Puis inversez. Les verres sont facultatifs.",
+"t23":"Avec tendresse. Enfin, presque.",
+"t24":"Avec douceur. Il reste encore le trajet du retour.",
+"t31":"De mémoire. On peut se disputer sur les détails.",
+"t32":"Puis inversez. Interdit de copier.",
+"t33":"Même réponse ? Faites les cartons."},
+FR={
+"Window Seat":"Côté fenêtre",
+"Kept":"Souvenirs",
+"All cards":"Les cartes",
+"How to play":"Règles",
+"A friend":"Entre amis",
+"My partner":"En couple",
+"with a friend":"entre amis",
+"with my partner":"en couple",
+"Light":"Léger",
+"Deep":"Profond",
+"To do":"À faire",
+"All":"Toutes",
+"Friend":"Amis",
+"Partner":"Couple",
+"Keep this card":"Garder cette carte",
+"Start one minute":"Lancer la minute",
+"If you read it out, you answer second.":"Si tu lis la carte, tu réponds en deuxième.",
+"Do this one together.":"Celle-ci se fait à deux.",
+"Card % of %":"Carte %/%",
+"Your lines":"Vos mots",
+"Ready to leave":"Départ imminent",
+"Who’s travelling <em>with you?</em>":"Vous voyagez <em>comment ?</em>",
+"60 cards to get to know each other better.":"60 cartes pour mieux se connaître.",
+"Resume %":"Reprendre %",
+"Change companion":"Changer",
+"How would you <em>like to play?</em>":"On joue <em>à quoi ?</em>",
+"Take a trip":"Partir en voyage",
+"Light to deep, at your pace":"Du léger au profond",
+"Pull a card":"Tirer une carte",
+"One at a time, in any order":"Une par une, dans le désordre",
+"Back":"Retour",
+"How long <em>have you got?</em>":"Vous avez <em>combien de temps ?</em>",
+"30 minutes":"30 minutes",
+"6 cards":"6 cartes",
+"2 hours":"2 heures",
+"15 cards":"15 cartes",
+"A weekend":"Un week-end",
+"25 cards, spread over the days":"25 cartes, à étaler sur les jours",
+"What’s your <em>mood?</em>":"Quelle est <em>votre humeur ?</em>",
+"Surprise me":"Surprise",
+"Another card":"Une autre carte",
+"Change mood":"Changer d’humeur",
+"Home":"Accueil",
+"From your <em>last trip.</em>":"De votre <em>dernier voyage.</em>",
+"You left two lines for each other.<br>Travelling with the same person?":"Vous vous étiez laissé deux mots.<br>C’est la même personne aujourd’hui ?",
+"Read our lines":"Lire nos mots",
+"Keep for another trip":"Garder pour plus tard",
+"Pause":"Pause",
+"Start this trip":"Commencer le voyage",
+"These lines go into your diary, under Kept.":"Ces mots rejoignent votre carnet, dans Souvenirs.",
+"Leaving":"Départ",
+"On the way":"En route",
+"Arriving":"Arrivée",
+"Next card":"Carte suivante",
+"Finish trip":"Terminer le voyage",
+"Skip this one":"Passer celle-ci",
+"One line <em>for next time.</em>":"Un mot <em>pour la prochaine fois.</em>",
+"Now it’s <em>your turn.</em>":"À toi <em>maintenant.</em>",
+"Write one line each to read on your next trip together. You go first.":"Laissez un mot à tour de rôle, à lire à votre prochain voyage. Tu commences.",
+"The first line is tucked away. What would you like to remember about this trip?":"Le premier mot est bien caché. Que veux-tu garder de ce voyage ?",
+"Your line":"Ton mot",
+"I want us to remember…":"Je veux qu’on se souvienne…",
+"Saved in this browser. Anyone choosing “%” can open these lines next time.":"Enregistré dans ce navigateur. Toute personne qui choisit « % » pourra lire ces mots.",
+"Save &amp; pass the phone":"Enregistrer et passer le téléphone",
+"Save both lines":"Enregistrer les deux mots",
+"Skip the notes":"Ne rien écrire",
+"You’ve <em class=\"in\">arrived.</em>":"Terminus, <em>tout le monde descend.</em>",
+"Both lines are tucked away<br>for your next trip together.":"Vos deux mots sont à l’abri<br>jusqu’au prochain voyage.",
+"No lines this time.<br>The cards you kept are still here.":"Pas de mots cette fois.<br>Vos cartes gardées sont toujours là.",
+"Back home":"Retour à l’accueil",
+"View kept cards":"Voir les souvenirs",
+"Play again":"Rejouer",
+"Close":"Fermer",
+"Only with a friend":"Seulement entre amis",
+"Only with my partner":"Seulement en couple",
+"In both decks":"Dans les deux jeux",
+"Cards":"Cartes",
+"Diary":"Carnet",
+"Nothing kept of this type yet.":"Aucune carte gardée de ce type.",
+"Tap the heart on a card to keep it here.":"Touchez le cœur d’une carte pour la garder ici.",
+"% questions, % activities":"% questions, % activités",
+"A trip is paused":"Un voyage est en pause",
+"Starting again will replace the paused trip %.":"Un nouveau départ remplacera le voyage en pause (%).",
+"Resume trip":"Reprendre le voyage",
+"Replace with a new trip":"Le remplacer",
+"Skip your notes?":"Ne rien écrire ?",
+"Any lines from this trip will be discarded.":"Les mots de ce voyage seront perdus.",
+"Finish without notes":"Terminer sans rien écrire",
+"Keep writing":"Continuer à écrire",
+"Resume · %s":"Reprendre · % s",
+"Pause · %s":"Pause · % s",
+"Time’s up · again?":"Terminé · encore ?",
+"Two lines are waiting for your next trip %.":"Deux mots attendent votre prochain voyage %.",
+"Finish a trip and leave a line each. Once you’ve read them together, they stay here.":"Terminez un voyage et laissez deux mots. Une fois lus ensemble, ils restent ici.",
+"Remove":"Supprimer",
+"Tap again to delete":"Toucher encore pour supprimer",
+"Move to another phone or app":"Passer sur un autre téléphone",
+"Copy everything here, then paste it in Window Seat on the other phone, or in the app on your home screen. Nothing is lost on either side.":"Copiez tout ici, puis collez-le dans Côté fenêtre sur l’autre téléphone, ou dans l’appli de votre écran d’accueil. Rien n’est perdu d’un côté ni de l’autre.",
+"Copy everything":"Tout copier",
+"Copied":"Copié",
+"Paste your copy here":"Collez votre copie ici",
+"Add to this phone":"Ajouter à ce téléphone",
+"That doesn’t look like a Window Seat copy.":"Ceci ne ressemble pas à une copie de Côté fenêtre.",
+"Added. Everything is here.":"C’est fait. Tout est là.",
+"Add it to your home screen":"L’ajouter à l’écran d’accueil",
+"So your lines stay safe":"Pour ne pas perdre vos mots",
+"Do this before your first trip. Safari can delete a website’s data after about a week without a visit. The app on your home screen keeps it.":"Faites-le avant votre premier voyage. Safari peut effacer les données d’un site après environ une semaine sans visite. L’appli sur l’écran d’accueil les garde.",
+"Tap the Share button in Safari (the square with an arrow).":"Touchez le bouton Partager de Safari (le carré avec une flèche).",
+"Choose “Add to Home Screen”.":"Choisissez « Sur l’écran d’accueil ».",
+"Open Window Seat from your home screen and play there.":"Ouvrez Côté fenêtre depuis l’écran d’accueil et jouez là.",
+"You already have lines or cards here? They don’t move by themselves. Use “Move to another phone or app” in your diary.":"Vous avez déjà des mots ou des cartes ici ? Ils ne suivent pas tout seuls. Utilisez « Passer sur un autre téléphone » dans votre carnet.",
+"Open my diary":"Ouvrir mon carnet",
+"Don’t show this again":"Ne plus afficher",
+"Keep these lines safe on iPhone":"Protéger ces mots sur iPhone"};
+/* _('English text') gives the text in the chosen language. % takes the next value. A missing line falls back to English. */
+const fr=()=>S.lang==='fr',_=(s,...v)=>((fr()&&FR[s])||s).replace(/%/g,()=>v.shift());
+const list=o=>Object.entries(o).map(([id,q])=>({id,en:q.replace(/'/g,'’'),get q(){return fr()&&FRC[id]||this.en},k:{l:'l',t:'t',x:'t'}[id[0]]||'d'}));
 const DECK={partner:list({...BOTH,...ONLY.partner}),friend:list({...BOTH,...ONLY.friend})},OLD=list(GONE);
 const card=id=>[...DECK.partner,...DECK.friend,...OLD].find(c=>c.id===id);
 const has=(w,id)=>DECK[w].some(c=>c.id===id);
@@ -245,12 +500,13 @@ star:'<path d="M9.5 5.5C10.3 10 12 11.7 16.5 12.5 12 13.3 10.3 15 9.5 19.5 8.7 1
 two:'<circle cx="9" cy="8" r="4"/><path d="M2 20.5C2 16.5 5 14.3 9 14.3S16 16.5 16 20.5M15.5 4.3A4 4 0 0 1 15.5 11.7M18.3 14.8C20.7 15.7 22 17.7 22 20.5"/>',
 tick:'<path d="M2.5 5.5H21.5V9.2A2.9 2.9 0 0 0 21.5 14.8V18.5H2.5V14.8A2.9 2.9 0 0 0 2.5 9.2ZM14.5 5.8v2M14.5 11v2M14.5 16.2v2"/>',
 back:'<path d="M15.5 4.5 8 12l7.5 7.5"/>',x:'<path d="M4 4 20 20M20 4 4 20"/>',lock:'<rect x="4" y="10" width="16" height="11.5" rx="2.5"/><path d="M7.5 10V7A4.5 4.5 0 0 1 16.5 7V10M12 14.7v2.2"/>',
+down:'<path d="M12 3V15.5M6.5 10.5 12 16 17.5 10.5M4 20.5H20"/>',
 pause:'<path d="M7 3.5V20.5M17 3.5V20.5" stroke-width="4"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`,KI={l:'sun',d:'moon',t:'pen'};
 
 /* ---- what this phone remembers ---- */
 const KEY='window-seat-v1';
-let S={v:2,w:null,seen:{friend:{},partner:{}},hearts:[],notes:{friend:[],partner:[]},past:[],cur:null,pull:null};
+let S={v:2,w:null,seen:{friend:{},partner:{}},hearts:[],notes:{friend:[],partner:[]},past:[],cur:null,pull:null,lang:null,noinst:0};
 try{
   const o=JSON.parse(localStorage.getItem(KEY)||'null');
   if(o&&o.v===2)S={...S,...o};
@@ -260,6 +516,7 @@ try{
     if(o.cur?.list?.length)S.cur={w:'partner',len:o.cur.len,i:o.cur.i,list:o.cur.list.map(x=>x.id),step:'ride',a:o.a||'',b:o.b||''};
   }
 }catch(e){}
+if(!S.lang)S.lang=/^fr/i.test(navigator.language||'')?'fr':'en';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=i=>document.getElementById(i),app=$('app'),dlg=$('dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -275,47 +532,72 @@ function draw(w,pile,n,not=[]){
 const pileOf=id=>'uf'.includes(id[0])?'uf':id[0]==='x'?'t':id[0];
 if(S.cur)S.cur.list.forEach((id,i)=>{if(i>S.cur.i&&!has(S.cur.w,id)){const [n]=draw(S.cur.w,pileOf(id),1,S.cur.list);if(n)S.cur.list[i]=n}});
 
+/* ---- a copy of everything, as text, to carry to another phone. Adding one never removes what is already there. ---- */
+const TAG='window-seat:';
+const pack=()=>TAG+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({hearts:S.hearts,notes:S.notes,past:S.past,cur:S.cur}))));
+function unpack(x){
+  try{
+    const i=x.indexOf(TAG);if(i<0)return false;
+    const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(x.slice(i+TAG.length).trim()),c=>c.charCodeAt(0))));
+    const line=n=>({a:String(n.a||'').slice(0,400),b:String(n.b||'').slice(0,400),...(n.t>0?{t:+n.t}:{d:String(n.d||'').slice(0,40)}),...(n.w?{w:n.w==='friend'?'friend':'partner'}:{})}),same=(p,q)=>p.a===q.a&&p.b===q.b;
+    const add=(to,from)=>{for(const n of from||[]){const m=line(n);if(!to.some(y=>same(y,m))&&!S.past.some(y=>same(y,m)))to.push(m)}};
+    add(S.past,o.past);for(const w of ['friend','partner']){add(S.notes[w],o.notes?.[w]);S.notes[w]=S.notes[w].filter(n=>!S.past.some(y=>same(y,n)))}
+    const at=n=>n.t||Date.parse(n.d)||0;S.past.sort((p,q)=>at(q)-at(p));
+    S.hearts=[...new Set([...S.hearts,...(o.hearts||[])])].filter(id=>card(id));
+    const c=o.cur;if(!S.cur&&c&&DECK[c.w]&&Array.isArray(c.list)&&c.list.length&&c.list.every(id=>card(id))&&c.i>=0&&c.i<c.list.length&&['offer','reveal','ride','a','b'].includes(c.step))S.cur={w:c.w,len:String(c.len),i:c.i|0,list:c.list,step:c.step,a:String(c.a||''),b:String(c.b||'')};
+    save();return true;
+  }catch(e){return false}
+}
+/* ---- home screen: an iPhone keeps the data of a home screen app, but not always that of a website ---- */
+let ask=null;
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+const app1=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const risky=()=>IOS&&!app1()&&self===top;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(['','#home'].includes(location.hash)&&!dlg.open)render()});
+addEventListener('appinstalled',()=>{ask=null;render()});
+const offerInst=()=>!S.noinst&&(ask||risky());
+
 /* ---- pieces ---- */
-const nav=()=>`<nav><button data-do="kept">${ic('heart')}Kept</button><button data-do="deck">${ic('deck')}All cards</button><button data-do="rules">${ic('ask')}How to play</button></nav>`;
-const ctx=(v,t)=>`<div class="ctx"><button data-go="${v}">${ic('back')}<u>${t}</u></button><span>${ic(S.w==='friend'?'two':'heart')}${WHO[S.w]}</span></div>`;
-const heart=id=>{const on=S.hearts.includes(id);return `<button class="heart" data-do="heart" data-id="${id}" aria-pressed="${on}" aria-label="Keep this card">${ic('heart')}</button>`};
-const link=(a,t,i='')=>`<button class="link" ${a}>${i&&ic(i)}<u>${t}</u></button>`;
-const face=(c,pos='')=>{const [s,h]=HINT[c.id]||[0,c.k==='t'?'Do this one together.':'If you read it out, you answer second.'];return `<article class="card ${c.k}" aria-live="polite"><div class="ch">${ic(KI[c.k])}<b>${KIND[c.k]}</b><small>${pos}</small>${heart(c.id)}</div><h2>${esc(c.q)}</h2>${s?`<button class="time" data-do="time">${ic('clock')}<span>Start one minute</span></button>`:''}<p>${esc(h)}</p></article>`};
+const nav=()=>`<nav><button data-do="kept">${ic('heart')}${_('Kept')}</button><button data-do="deck">${ic('deck')}${_('All cards')}</button><button data-do="rules">${ic('ask')}${_('How to play')}</button></nav>`;
+const ctx=(v,t)=>`<div class="ctx"><button data-go="${v}">${ic('back')}<u>${_(t)}</u></button><span>${ic(S.w==='friend'?'two':'heart')}${_(WHO[S.w])}</span></div>`;
+const heart=id=>{const on=S.hearts.includes(id);return `<button class="heart" data-do="heart" data-id="${id}" aria-pressed="${on}" aria-label="${_('Keep this card')}">${ic('heart')}</button>`};
+const link=(a,t,i='')=>`<button class="link" ${a}>${i&&ic(i)}<u>${_(t)}</u></button>`;
+const face=(c,pos='')=>{let [s,h]=HINT[c.id]||[0,_(c.k==='t'?'Do this one together.':'If you read it out, you answer second.')];if(fr()&&FRH[c.id])h=FRH[c.id];return `<article class="card ${c.k}" aria-live="polite"><div class="ch">${ic(KI[c.k])}<b>${_(KIND[c.k])}</b><small>${pos}</small>${heart(c.id)}</div><h2>${esc(c.q).replace(/\S+-\S+/g,'<span class="nw">$&</span>')}</h2>${s?`<button class="time" data-do="time">${ic('clock')}<span>${_('Start one minute')}</span></button>`:''}<p>${esc(h)}</p></article>`};
 const cuts=n=>[0,Math.round(n/3),Math.round(n*2/3),n];
-const step=c=>c.step==='ride'?`Card ${c.i+1} of ${c.list.length}`:c.step==='a'||c.step==='b'?'Your lines':'Ready to leave';
+const step=c=>c.step==='ride'?_('Card % of %',c.i+1,c.list.length):_(c.step==='a'||c.step==='b'?'Your lines':'Ready to leave');
 
 const V={
 home(){
   const c=S.cur;
-  return ['home',`<div class="mid"><h1>Who’s travelling <em>with you?</em></h1><p class="sub">60 cards to get to know each other better.</p>
-  <div class="tix"><button class="tick" data-do="who" data-w="friend"><img src="img/friend.png" alt=""><i></i><span>A friend</span></button><button class="tick p" data-do="who" data-w="partner"><img src="img/partner.png" alt=""><i></i><span>My partner</span></button></div>
-  ${c?`<button class="res" data-do="resume">${ic('tick')}Resume ${WITH[c.w]}<small>${step(c)}</small></button>`:''}</div>${nav()}`]},
-play(){return ['home',`<div class="mid">${ctx('home','Change companion')}<h1>How would you <em>like to play?</em></h1>
-  <button class="opt pic y" data-go="length"><img src="img/train.png" alt=""><span><b>Take a trip</b><span>Light to deep, at your pace</span></span></button>
-  <button class="opt pic" data-go="mood"><img src="img/cards.png" alt=""><span><b>Pull a card</b><span>One at a time, in any order</span></span></button></div>${nav()}`]},
-length(){return ['day',`<div class="mid">${ctx('play','Back')}<h1>How long <em>have you got?</em></h1>
-  ${[['short','30 minutes','6 cards','clock',' y'],['mid','2 hours','15 cards','clock',''],['long','A weekend','25 cards, spread over the days','cal','']].map(([k,b,s,i,c])=>`<button class="opt${c}" data-do="len" data-k="${k}">${ic(i)}<span><b>${b}</b><span>${s}</span></span></button>`).join('')}</div>${nav()}`]},
-mood(){return ['gold',`<div class="mid">${ctx('play','Back')}<h1>What’s your <em>mood?</em></h1>
-  ${[['light','Light','sun',' y'],['deep','Deep','moon',' t'],['any','Surprise me','star',' o']].map(([k,b,i,c])=>`<button class="opt mood${c}" data-do="pull" data-k="${k}">${ic(i)}<b>${b}</b></button>`).join('')}</div>${nav()}`]},
+  return ['home',`<div class="mid"><h1>${_('Who’s travelling <em>with you?</em>')}</h1><p class="sub">${_('60 cards to get to know each other better.')}</p>
+  <div class="tix"><button class="tick" data-do="who" data-w="friend"><img src="img/friend.png" alt=""><i></i><span>${_('A friend')}</span></button><button class="tick p" data-do="who" data-w="partner"><img src="img/partner.png" alt=""><i></i><span>${_('My partner')}</span></button></div>
+  ${c?`<button class="res" data-do="resume">${ic('tick')}${_('Resume %',_(WITH[c.w]))}<small>${step(c)}</small></button>`:offerInst()?`<button class="res" data-do="inst">${ic('down')}${_('Add it to your home screen')}</button>`:''}</div>${nav()}`]},
+play(){return ['home',`<div class="mid">${ctx('home','Change companion')}<h1>${_('How would you <em>like to play?</em>')}</h1>
+  <button class="opt pic y" data-go="length"><img src="img/train.png" alt=""><span><b>${_('Take a trip')}</b><span>${_('Light to deep, at your pace')}</span></span></button>
+  <button class="opt pic" data-go="mood"><img src="img/cards.png" alt=""><span><b>${_('Pull a card')}</b><span>${_('One at a time, in any order')}</span></span></button></div>${nav()}`]},
+length(){return ['day',`<div class="mid">${ctx('play','Back')}<h1>${_('How long <em>have you got?</em>')}</h1>
+  ${[['short','30 minutes','6 cards','clock',' y'],['mid','2 hours','15 cards','clock',''],['long','A weekend','25 cards, spread over the days','cal','']].map(([k,b,s,i,c])=>`<button class="opt${c}" data-do="len" data-k="${k}">${ic(i)}<span><b>${_(b)}</b><span>${_(s)}</span></span></button>`).join('')}</div>${nav()}`]},
+mood(){return ['gold',`<div class="mid">${ctx('play','Back')}<h1>${_('What’s your <em>mood?</em>')}</h1>
+  ${[['light','Light','sun',' y'],['deep','Deep','moon',' t'],['any','Surprise me','star',' o']].map(([k,b,i,c])=>`<button class="opt mood${c}" data-do="pull" data-k="${k}">${ic(i)}<b>${_(b)}</b></button>`).join('')}</div>${nav()}`]},
 card(){
   const c=card(S.pull.id);
-  return ['none slim one',`${face(c)}<button class="go" data-do="pull" data-k="${S.pull.k}">Another card</button><div class="two">${link('data-go="mood"','Change mood')}${link('data-go="home"','Home')}</div>`]},
+  return ['none slim one',`${face(c)}<button class="go" data-do="pull" data-k="${S.pull.k}">${_('Another card')}</button><div class="two">${link('data-go="mood"','Change mood')}${link('data-go="home"','Home')}</div>`]},
 trip(){return V[{offer:'offer',reveal:'reveal',ride:'ride',a:'line',b:'line'}[S.cur.step]]()},
-offer(){return ['trip slim',`<div class="top"><h1>From your <em>last trip.</em></h1><p class="sub">You left two lines for each other.<br>Travelling with the same person?</p><button class="go" data-do="reveal">Read our lines</button><div class="two">${link('data-do="ride"','Keep for another trip')}${link('data-go="home"','Pause')}</div></div>`]},
+offer(){return ['trip slim',`<div class="top"><h1>${_('From your <em>last trip.</em>')}</h1><p class="sub">${_('You left two lines for each other.<br>Travelling with the same person?')}</p><button class="go" data-do="reveal">${_('Read our lines')}</button><div class="two">${link('data-do="ride"','Keep for another trip')}${link('data-go="home"','Pause')}</div></div>`]},
 reveal(){
   const n=S.notes[S.cur.w].at(-1)||{};
-  return ['trip slim',`<div class="top"><h1>From your <em>last trip.</em></h1><div style="margin-top:22px">${[n.a,n.b].filter(Boolean).map(x=>`<p class="note">${esc(x)}</p>`).join('')}</div><button class="go" data-do="leave">Start this trip</button></div>`]},
+  return ['trip slim',`<div class="top"><h1>${_('From your <em>last trip.</em>')}</h1><div style="margin-top:22px">${[n.a,n.b].filter(Boolean).map(x=>`<p class="note">${esc(x)}</p>`).join('')}</div><button class="go" data-do="leave">${_('Start this trip')}</button><p class="tiny">${_('These lines go into your diary, under Kept.')}</p></div>`]},
 ride(){
   const c=S.cur,n=c.list.length,k=cuts(n),at=c.i+1;S.seen[c.w][c.list[c.i]]=1;save();
-  return ['trip slim',`<div class="prog">${['Leaving','On the way','Arriving'].map((t,s)=>{const f=Math.max(0,Math.min(1,(at-k[s])/(k[s+1]-k[s])));return `<div class="${at>k[s]&&at<=k[s+1]?'on':''}"><i><i style="width:${f*100}%"></i></i>${t}</div>`}).join('')}</div>
-  ${face(card(c.list[c.i]),`${at} / ${n}`)}<button class="go" data-do="next">${at<n?'Next card':'Finish trip'}</button><div class="two">${link('data-do="skip"','Skip this one')}${link('data-go="home"','Pause','pause')}</div>`]},
+  return ['trip slim',`<div class="prog">${['Leaving','On the way','Arriving'].map((t,s)=>{const f=Math.max(0,Math.min(1,(at-k[s])/(k[s+1]-k[s])));return `<div class="${at>k[s]&&at<=k[s+1]?'on':''}"><i><i style="width:${f*100}%"></i></i>${_(t)}</div>`}).join('')}</div>
+  ${face(card(c.list[c.i]),`${at} / ${n}`)}<button class="go" data-do="next">${_(at<n?'Next card':'Finish trip')}</button><div class="two">${link('data-do="skip"','Skip this one')}${link('data-go="home"','Pause','pause')}</div>`]},
 line(){
   const c=S.cur,a=c.step==='a',t=a?c.a:c.b;
-  return ['none slim',`<div class="mid"><h1>${a?'One line <em>for next time.</em>':'Now it’s <em>your turn.</em>'}</h1><p class="sub">${a?'Write one line each to read on your next trip together. You go first.':'The first line is tucked away. What would you like to remember about this trip?'}</p>
-  <textarea id="line" maxlength="160" aria-label="Your line" placeholder="I want us to remember…">${esc(t)}</textarea><p class="cnt" id="cnt">${t.length} / 160</p>
-  <div class="lock">${ic('lock')}<p>Saved in this browser. Anyone choosing “${WHO[c.w]}” can open these lines next time.</p></div>
-  <button class="go" id="ok" data-do="line" ${t.trim()?'':'disabled'}>${a?'Save &amp; pass the phone':'Save both lines'}</button><div class="two">${link('data-do="askskip"','Skip the notes')}${link('data-go="home"','Pause')}</div></div>`]},
-done(){return ['trip slim',`<div class="top"><h1>You’ve <em class="in">arrived.</em></h1><p class="sub">${S.left?'Both lines are tucked away<br>for your next trip together.':'No lines this time.<br>The cards you kept are still here.'}</p><button class="go" data-go="home">Back home</button><div class="two">${link('data-do="kept"','View kept cards')}${link('data-go="length"','Play again')}</div></div>`]}
+  return ['none slim',`<div class="mid"><h1>${_(a?'One line <em>for next time.</em>':'Now it’s <em>your turn.</em>')}</h1><p class="sub">${_(a?'Write one line each to read on your next trip together. You go first.':'The first line is tucked away. What would you like to remember about this trip?')}</p>
+  <textarea id="line" maxlength="160" aria-label="${_('Your line')}" placeholder="${_('I want us to remember…')}">${esc(t)}</textarea><p class="cnt" id="cnt">${t.length} / 160</p>
+  <div class="lock">${ic('lock')}<p>${_('Saved in this browser. Anyone choosing “%” can open these lines next time.',_(WHO[c.w]))}</p></div>
+  <button class="go" id="ok" data-do="line" ${t.trim()?'':'disabled'}>${_(a?'Save &amp; pass the phone':'Save both lines')}</button><div class="two">${link('data-do="askskip"','Skip the notes')}${link('data-go="home"','Pause')}</div></div>`]},
+done(){return ['trip slim',`<div class="top"><h1>${_('You’ve <em class="in">arrived.</em>')}</h1><p class="sub">${_(S.left?'Both lines are tucked away<br>for your next trip together.':'No lines this time.<br>The cards you kept are still here.')}</p>${S.left&&risky()?`<button class="res" data-do="inst">${ic('lock')}${_('Keep these lines safe on iPhone')}</button>`:''}<button class="go" data-go="home">${_('Back home')}</button><div class="two">${link('data-do="kept"','View kept cards')}${link('data-go="length"','Play again')}</div></div>`]}
 };
 /* ---- daylight to moonlight: p goes from 0 to 1 over the trip ---- */
 const T=$('win').querySelectorAll('.trip img'),clamp=x=>Math.max(0,Math.min(1,x));
@@ -335,18 +617,29 @@ function render(){
 const go=v=>{if(location.hash.slice(1)===v){render();scrollTo(0,0)}else location.hash=v};
 
 /* ---- panels ---- */
-const pane=(t,b,c='')=>{dlg.innerHTML=`<div class="dh"><h2 id="dt">${t}</h2><button class="x" data-do="close" aria-label="Close">${ic('x')}</button></div><div class="db ${c}">${b}</div>`;if(!dlg.open)dlg.showModal()};
+const pane=(t,b,c='')=>{dlg.innerHTML=`<div class="dh"><h2 id="dt">${_(t)}</h2><button class="x" data-do="close" aria-label="${_('Close')}">${ic('x')}</button></div><div class="db ${c}">${b}</div>`;if(!dlg.open)dlg.showModal()};
 let fk='a',fw='friend',shown=[];
-const chips=(d,o,on)=>`<div class="chips">${o.map(([k,t])=>`<button class="chip" data-do="${d}" data-k="${k}" aria-pressed="${k===on}">${t}</button>`).join('')}</div>`;
-const KS=[['a','All'],['l','Light'],['d','Deep'],['t','To do']],row=c=>`<li class="li"><div><small>${KIND[c.k]}</small>${esc(c.q)}</div>${heart(c.id)}</li>`;
+const chips=(d,o,on)=>`<div class="chips">${o.map(([k,t])=>`<button class="chip" data-do="${d}" data-k="${k}" aria-pressed="${k===on}">${_(t)}</button>`).join('')}</div>`;
+const KS=[['a','All'],['l','Light'],['d','Deep'],['t','To do']],row=c=>`<li class="li"><div><small>${_(KIND[c.k])}</small>${esc(c.q)}</div>${heart(c.id)}</li>`;
 let panel='';
-function keptPane(){const l=shown.map(card).filter(c=>c&&(fk==='a'||c.k===fk));pane('Kept',chips('fk',KS,fk)+(l.length?`<ul>${l.map(row).join('')}</ul>`:`<p>${shown.length?'Nothing kept of this type yet.':'Tap the heart on a card to keep it here.'}</p>`))}
-function deckPane(){const l=DECK[fw];pane('All cards',chips('fw',[['friend','Friend'],['partner','Partner']],fw)+`<p style="margin-bottom:12px">${l.filter(c=>c.k!=='t').length} questions, ${l.filter(c=>c.k==='t').length} activities</p>`+chips('fk',KS,fk)+`<ul>${l.filter(c=>fk==='a'||c.k===fk).map(row).join('')}</ul>`)}
-const RULES=`<p>Two people, one phone. Choose a friend or your partner to set the tone of the cards. Pass the phone after each turn. The person who reads answers second.</p>
+let kt='c';const KT=[['c','Cards'],['j','Diary']];
+const day=n=>{const t=n.t||Date.parse(n.d);return t?new Date(t).toLocaleDateString(fr()?'fr-FR':'en-GB',{day:'numeric',month:'long',year:'numeric'}):n.d||''};
+function diary(){
+  const wait=['friend','partner'].filter(w=>S.notes[w].length),l=S.past;
+  return wait.map(w=>`<div class="wait">${ic('lock')}<p>${_('Two lines are waiting for your next trip %.',_(WITH[w]))}</p></div>`).join('')
+  +(l.length?l.map((n,i)=>`<section class="ent"><div class="eh"><span><b>${esc(day(n))}</b>${_(WHO[n.w]||WHO.partner)}</span><button class="link" data-do="tear" data-i="${i}"><u>${_('Remove')}</u></button></div>${[n.a,n.b].filter(Boolean).map(x=>`<p class="note">${esc(x)}</p>`).join('')}</section>`).join(''):wait.length?'':`<p>${_('Finish a trip and leave a line each. Once you’ve read them together, they stay here.')}</p>`)
+  +`<div class="two">${link('data-do="move"','Move to another phone or app')}</div>`}
+function keptPane(){if(kt==='j')return pane('Kept',chips('kt',KT,kt)+diary());const l=shown.map(card).filter(c=>c&&(fk==='a'||c.k===fk));pane('Kept',chips('kt',KT,kt)+chips('fk',KS,fk)+(l.length?`<ul>${l.map(row).join('')}</ul>`:`<p>${_(shown.length?'Nothing kept of this type yet.':'Tap the heart on a card to keep it here.')}</p>`))}
+function deckPane(){const l=DECK[fw];pane('All cards',chips('fw',[['friend','Friend'],['partner','Partner']],fw)+`<p style="margin-bottom:12px">${_('% questions, % activities',l.filter(c=>c.k!=='t').length,l.filter(c=>c.k==='t').length)}</p>`+chips('fk',KS,fk)+[[true,fw==='friend'?'Only with a friend':'Only with my partner'],[false,'In both decks']].map(([own,t])=>{const p=l.filter(c=>(fk==='a'||c.k===fk)&&(c.id in ONLY[fw])===own);return p.length?`<h3 class="sec">${_(t)} <span>${p.length}</span></h3><ul>${p.map(row).join('')}</ul>`:''}).join(''))}
+const RULES={en:`<p>Two people, one phone. Choose a friend or your partner to set the tone of the cards. Pass the phone after each turn. The person who reads answers second.</p>
 <h3>Take a trip</h3><p>Choose 6, 15 or 25 cards. The questions go from light to deep as daylight fades. Skip a card any time, or pause and resume from home in this browser.</p>
 <h3>Leave a line</h3><p>At the end, write a line each. Start another trip with the same friend or partner setting to open them together. Anyone using this browser can open the notes, so leave out anything private.</p>
 <h3>Pull a card</h3><p>Pick Light, Deep or Surprise me. Draw as many as you like. A “To do” card gives you something to try together.</p>
-<h3>Kept cards</h3><p>Tap the heart to keep a card here. Tap it again to remove it. Only the cards are kept, never your answers.</p>`;
+<h3>Kept</h3><p>Tap the heart to keep a card. Tap it again to remove it. Your diary is there too: every pair of lines you’ve read together. What you say out loud is never saved.</p>`,fr:`<p>Deux personnes, un téléphone. Choisissez « Entre amis » ou « En couple » pour donner le ton. Passez le téléphone à chaque tour. La personne qui lit répond en deuxième.</p>
+<h3>Partir en voyage</h3><p>Choisissez 6, 15 ou 25 cartes. Les questions vont du léger au profond pendant que le jour baisse. Passez une carte quand vous voulez, ou mettez en pause et reprenez depuis l’accueil, dans ce navigateur.</p>
+<h3>Laisser un mot</h3><p>À la fin, écrivez un mot à tour de rôle. Vous les ouvrirez ensemble au prochain voyage du même type. Toute personne qui utilise ce navigateur peut les lire, alors évitez les secrets.</p>
+<h3>Tirer une carte</h3><p>Léger, Profond ou Surprise. Tirez-en autant que vous voulez. Une carte « À faire » vous donne quelque chose à essayer à deux.</p>
+<h3>Souvenirs</h3><p>Touchez le cœur pour garder une carte. Touchez encore pour la retirer. Votre carnet est là aussi : tous les mots que vous avez lus ensemble. Ce que vous dites à voix haute n’est jamais enregistré.</p>`};
 
 function start(k){
   const w=S.w,plan=LEN[k],got={};for(const p of 'ldtu')got[p]=draw(w,PILE[p],plan.split(p).length-1);
@@ -356,7 +649,7 @@ const to=s=>{S.cur.step=s;save();render();scrollTo(0,0)};
 const DO={
 who(b){S.w=b.dataset.w;save();go('play')},
 resume(){S.w=S.cur.w;save();dlg.close();go('trip')},
-len(b){if(S.cur)pane('A trip is paused',`<p>Starting again will replace the paused trip ${WITH[S.cur.w]}.</p><button class="go" data-do="resume">Resume trip</button><div class="two">${link(`data-do="replace" data-k="${b.dataset.k}"`,'Replace with a new trip')}</div>`);else start(b.dataset.k)},
+len(b){if(S.cur)pane('A trip is paused',`<p>${_('Starting again will replace the paused trip %.',_(WITH[S.cur.w]))}</p><button class="go" data-do="resume">${_('Resume trip')}</button><div class="two">${link(`data-do="replace" data-k="${b.dataset.k}"`,'Replace with a new trip')}</div>`);else start(b.dataset.k)},
 replace(b){dlg.close();start(b.dataset.k)},
 reveal(){to('reveal')},ride(){to('ride')},
 leave(){const n=S.notes[S.cur.w].pop();if(n)S.past.unshift({...n,w:S.cur.w});to('ride')},
@@ -365,20 +658,30 @@ skip(){
   const c=S.cur,id=c.list[c.i],[n]=draw(c.w,pileOf(id),1,c.list);
   if(n)c.list[c.i]=n;else if(c.list.length>1){c.list.splice(c.i,1);if(c.i>=c.list.length){c.i--;return to('a')}}else return to('a');
   to('ride')},
-line(){const c=S.cur;if(c.step==='a')return to('b');S.notes[c.w].push({a:c.a.trim(),b:c.b.trim(),d:new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})});finish(true)},
-askskip(){pane('Skip your notes?',`<p>Any lines from this trip will be discarded.</p><button class="go" data-do="nonotes">Finish without notes</button><div class="two">${link('data-do="close"','Keep writing')}</div>`)},
+line(){const c=S.cur;if(c.step==='a')return to('b');S.notes[c.w].push({a:c.a.trim(),b:c.b.trim(),t:Date.now()});navigator.storage?.persist?.().catch(()=>{});finish(true)},
+askskip(){pane('Skip your notes?',`<p>${_('Any lines from this trip will be discarded.')}</p><button class="go" data-do="nonotes">${_('Finish without notes')}</button><div class="two">${link('data-do="close"','Keep writing')}</div>`)},
 nonotes(){finish(false)},
 pull(b){const k=b.dataset.k,[id]=draw(S.w,MOOD[k],1,[S.pull?.id,...(S.cur?.w===S.w?S.cur.list:[])]);S.pull={k,id};S.seen[S.w][id]=1;save();go('card')},
 heart(b){const id=b.dataset.id,on=S.hearts.includes(id);S.hearts=on?S.hearts.filter(x=>x!==id):[id,...S.hearts];save();document.querySelectorAll(`.heart[data-id="${id}"]`).forEach(h=>h.setAttribute('aria-pressed',!on))},
 time(b){
   const s=b.querySelector('span'),c=clock||(clock={left:60});
-  if(c.t){clearInterval(c.t);c.t=0;c.left=Math.max(1,(c.end-Date.now())/1000);s.textContent=`Resume · ${Math.ceil(c.left)}s`;return}
+  if(c.t){clearInterval(c.t);c.t=0;c.left=Math.max(1,(c.end-Date.now())/1000);s.textContent=_('Resume · %s',Math.ceil(c.left));return}
   c.end=Date.now()+c.left*1000;
-  const tick=()=>{const l=Math.ceil((c.end-Date.now())/1000);if(l>0)s.textContent=`Pause · ${l}s`;else{clearInterval(c.t);clock=null;s.textContent='Time’s up · again?';navigator.vibrate?.(300)}};
+  const tick=()=>{const l=Math.ceil((c.end-Date.now())/1000);if(l>0)s.textContent=_('Pause · %s',l);else{clearInterval(c.t);clock=null;s.textContent=_('Time’s up · again?');navigator.vibrate?.(300)}};
   c.t=setInterval(tick,200);tick()},
-kept(){panel='kept';fk='a';shown=[...S.hearts];keptPane()},
+kept(){panel='kept';fk='a';kt='c';shown=[...S.hearts];keptPane()},
 deck(){panel='deck';fk='a';fw=location.hash.length>5&&S.w||'friend';deckPane()},
-rules(){pane('How to play',RULES,'rules')},
+kt(b){kt=b.dataset.k;keptPane();dlg.querySelector('[data-do=kt][aria-pressed=true]').focus()},
+jour(){panel='kept';fk='a';shown=[...S.hearts];kt='j';keptPane()},
+tear(b){if(b.dataset.ok){S.past.splice(+b.dataset.i,1);save();keptPane()}else{b.dataset.ok=1;b.firstChild.textContent=_('Tap again to delete')}},
+lang(){S.lang=fr()?'en':'fr';save();dress();render()},
+move(){pane('Move to another phone or app',`<p>${_('Copy everything here, then paste it in Window Seat on the other phone, or in the app on your home screen. Nothing is lost on either side.')}</p><button class="go" data-do="copy">${_('Copy everything')}</button><textarea id="paste" aria-label="${_('Paste your copy here')}" placeholder="${_('Paste your copy here')}" style="height:84px"></textarea><button class="go" data-do="paste" style="background:var(--mint)">${_('Add to this phone')}</button><p class="msg" id="msg" role="status"></p>`)},
+async copy(b){const t=pack();try{await navigator.clipboard.writeText(t);b.textContent=_('Copied')}catch(e){$('paste').value=t;$('paste').select()}},
+paste(){const ok=unpack($('paste').value);$('msg').textContent=_(ok?'Added. Everything is here.':'That doesn’t look like a Window Seat copy.');if(ok){$('paste').value='';render()}},
+async inst(){if(ask){const a=ask;ask=null;a.prompt();await a.userChoice.catch(()=>{});return render()}
+  pane('So your lines stay safe',`<p>${_('Do this before your first trip. Safari can delete a website’s data after about a week without a visit. The app on your home screen keeps it.')}</p><ol class="steps"><li>${_('Tap the Share button in Safari (the square with an arrow).')}</li><li>${_('Choose “Add to Home Screen”.')}</li><li>${_('Open Window Seat from your home screen and play there.')}</li></ol><p style="margin-top:16px">${_('You already have lines or cards here? They don’t move by themselves. Use “Move to another phone or app” in your diary.')}</p><button class="go" data-do="jour">${_('Open my diary')}</button><div class="two">${link('data-do="noinst"','Don’t show this again')}</div>`)},
+noinst(){S.noinst=1;save();dlg.close();render()},
+rules(){pane('How to play',RULES[S.lang],'rules')},
 fk(b){fk=b.dataset.k;panel==='kept'?keptPane():deckPane();dlg.querySelector('[data-do=fk][aria-pressed=true]').focus()},
 fw(b){fw=b.dataset.k;deckPane();dlg.querySelector('[data-do=fw][aria-pressed=true]').focus()},
 close(){dlg.close()}
@@ -386,7 +689,11 @@ close(){dlg.close()}
 document.addEventListener('click',e=>{if(e.target===dlg)return dlg.close();const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.go)go(b.dataset.go);else DO[b.dataset.do]?.(b)});
 app.addEventListener('input',e=>{const c=S.cur;if(e.target.id!=='line'||!c)return;c[c.step]=e.target.value;save();$('cnt').textContent=e.target.value.length+' / 160';$('ok').disabled=!e.target.value.trim()});
 addEventListener('hashchange',()=>{if(dlg.open)dlg.close();render();scrollTo(0,0)});
-document.querySelector('header .q').innerHTML=ic('ask')+'<span>How to play</span>';
+function dress(){
+  document.documentElement.lang=S.lang;document.title=_('Window Seat');document.querySelector('.logo span').textContent=_('Window Seat');
+  document.querySelector('header .q').innerHTML=ic('ask')+`<span>${_('How to play')}</span>`;
+  const l=$('lang');l.textContent=fr()?'EN':'FR';l.lang=fr()?'en':'fr';l.setAttribute('aria-label',fr()?'Play in English':'Jouer en français')}
+dress();
 save();render();
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{}); // works without internet after the first visit
 }

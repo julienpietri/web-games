@@ -31,11 +31,11 @@ Marseille, 3 pm, in the shade of the plane trees. Play against the computer or a
 
 [![Window Seat: a train window onto a lake at sunset, with two mugs on the ledge](window-seat/share.jpg)](https://julienpietri.github.io/web-games/window-seat/)
 
-**[Play Window Seat](https://julienpietri.github.io/web-games/window-seat/)**
+**[Play Window Seat](https://julienpietri.github.io/web-games/window-seat/)** (in English or French, where it's called Côté fenêtre)
 
-60 cards for two people and one phone, to get to know each other better. Made for a train ride or a weekend away, with a friend or your partner. No score.
+60 cards with a friend, 60 with your partner (40 are in both), for two people and one phone. To get to know each other better. Made for a train ride or a weekend away. No score.
 
-- **Take a trip:** 6, 15 or 25 cards, from light to deep, while the window goes from daylight to moonlight. At the end you each leave a line to read on your next trip.
+- **Take a trip:** 6, 15 or 25 cards, from light to deep, while the window goes from daylight to moonlight. At the end you each leave a line to read on your next trip. Once read, the lines stay in your diary.
 - **Pull a card:** pick a mood and draw one at a time.
 - **On the train:** open it once with internet and it keeps working without. On a phone you can add it to your home screen.
 - Kept cards and lines stay on your phone. Nothing is sent anywhere.

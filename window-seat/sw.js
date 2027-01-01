@@ -1,5 +1,5 @@
 // keeps a copy of the game on the device, so it works without internet
-const NAME='windowseat-2c6850a108',FILES=["app.webmanifest", "fonts/dm-sans.woff2", "fonts/fraunces-bold.woff2", "fonts/fraunces-italic.woff2", "icon-192.png", "icon-512.png", "icon-mask.png", "icon.png", "img/cards.png", "img/day.webp", "img/friend.png", "img/gold.webp", "img/home.webp", "img/partner.png", "img/train.png", "img/trip-a.webp", "img/trip-b.webp", "img/trip-c.webp", "img/trip-d.webp", "index.html"];
+const NAME='windowseat-1ccd03c642',FILES=["app.webmanifest", "fonts/dm-sans.woff2", "fonts/fraunces-bold.woff2", "fonts/fraunces-italic.woff2", "icon-192.png", "icon-512.png", "icon-mask.png", "icon.png", "img/cards.png", "img/day.webp", "img/friend.png", "img/gold.webp", "img/home.webp", "img/partner.png", "img/train.png", "img/trip-a.webp", "img/trip-b.webp", "img/trip-c.webp", "img/trip-d.webp", "index.html"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(NAME).then(c=>c.addAll(['./',...FILES].map(f=>new Request(f,{cache:'no-cache'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('windowseat-')&&n!==NAME).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
